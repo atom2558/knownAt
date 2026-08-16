@@ -1,0 +1,22 @@
+Package: knownAt
+Type: Package
+Title: Point-in-Time Correct Feature Engineering
+Version: 0.1.0
+Authors@R: person("Umesh Tharuka", "Malaviarachchi",
+    role = c("aut", "cre"),
+    comment = c(ORCID = "0009-0005-6314-9528", O = "Sri Lanka Institute of Information Technology (SLIIT)"))
+Description: Builds historical machine-learning features using only facts that
+    had occurred and were available at each prediction time. Provides fixed
+    lookback aggregations, deterministic latest-value selection, input
+    validation, and diagnostics for late-arriving and future-dated records.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Suggests:
+    data.table,
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0)
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Language: en-US

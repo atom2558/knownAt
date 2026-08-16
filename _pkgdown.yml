@@ -1,0 +1,21 @@
+url: ~
+template:
+  bootstrap: 5
+reference:
+  - title: Define and build
+    contents:
+      - pit_view
+      - pit_build
+  - title: Feature specifications
+    contents:
+      - pit_sum
+      - pit_mean
+      - pit_count
+      - pit_min
+      - pit_max
+      - pit_last
+  - title: Diagnostics
+    contents:
+      - pit_audit
+      - pit_explain
+
