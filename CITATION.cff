@@ -1,0 +1,45 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "knownAt: Point-in-Time Correct Feature Engineering"
+abstract: >-
+  Builds historical machine-learning features using only facts that had
+  occurred and were available at each prediction time. Provides fixed
+  lookback aggregations, deterministic latest-value selection, input
+  validation, and diagnostics for late-arriving and future-dated records.
+authors:
+  - family-names: "Malaviarachchi"
+    given-names: "Umesh Tharuka"
+    orcid: "https://orcid.org/0009-0005-6314-9528"
+    affiliation: "Sri Lanka Institute of Information Technology (SLIIT)"
+version: "0.1.0"
+date-released: "2026-11-06"
+doi: "10.5281/zenodo.24012991"
+url: "https://github.com/umeshtharukaofficial/knownAt"
+repository-code: "https://github.com/umeshtharukaofficial/knownAt"
+license: MIT
+keywords:
+  - temporal data leakage
+  - point-in-time correctness
+  - feature engineering
+  - bitemporal data
+  - availability time
+  - model evaluation
+  - feature stores
+  - machine learning
+  - R
+preferred-citation:
+  type: report
+  title: >-
+    Quantifying Hidden Temporal Leakage in Machine Learning: An Empirical
+    Evaluation of Dual-Clock Point-in-Time Feature Engineering
+  authors:
+    - family-names: "Malaviarachchi"
+      given-names: "Umesh Tharuka"
+      orcid: "https://orcid.org/0009-0005-6314-9528"
+      affiliation: "Sri Lanka Institute of Information Technology (SLIIT)"
+  doi: "10.5281/zenodo.24012991"
+  url: "https://zenodo.org/records/24012991"
+  date-published: "2026-11-06"
+  version: "1.0"
+  license: CC-BY-4.0
