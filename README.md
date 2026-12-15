@@ -1,5 +1,12 @@
 # knownAt
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24012991.svg)](https://doi.org/10.5281/zenodo.24012991)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![R >= 4.1](https://img.shields.io/badge/R-%3E%3D%204.1-276DC3.svg)](https://www.r-project.org/)
+
+**Your offline metrics are lying to you if your features use facts that had
+not arrived yet.**
+
 `knownAt` builds leakage-resistant historical features for machine-learning
 training data. It keeps two clocks separate:
 
@@ -25,7 +32,16 @@ A model prediction made on Tuesday must not use it, even though its event date
 is Monday. Joining on event time alone silently leaks information from the
 future.
 
-## Install the source archive
+## Install
+
+From GitHub:
+
+```r
+# install.packages("remotes")
+remotes::install_github("umeshtharukaofficial/knownAt")
+```
+
+Or install the source archive:
 
 ```r
 install.packages(
@@ -105,6 +121,38 @@ diagnostics are required.
 Corrections/revisions, multiple views, compound entity keys, calendar-month
 windows, SQL compilation, DuckDB, and online serving are planned extensions,
 not implied by the 0.1 API.
+
+## The research behind it
+
+knownAt comes with a published empirical study, *Quantifying Hidden Temporal
+Leakage in Machine Learning: An Empirical Evaluation of Dual-Clock
+Point-in-Time Feature Engineering* (open access, CC BY 4.0,
+[DOI 10.5281/zenodo.24012991](https://doi.org/10.5281/zenodo.24012991),
+indexed on Google Scholar).
+
+Across 36 simulated datasets in finance, healthcare and retail
+(12 replications per domain, three model families):
+
+| Finding | Result |
+| --- | --- |
+| Prediction rows changed by event-time-only filtering vs dual-clock | 43.9% to 47.5% |
+| Mean offline AUROC optimism from the leakage | about 0.011 |
+| Logistic regression AUROC gap, finance | 0.0086 |
+| Logistic regression AUROC gap, healthcare | 0.0195 |
+| Logistic regression AUROC gap, retail | 0.0058 |
+
+Every 95% interval excluded zero. Filtering on event time alone is not a
+rounding error - it changes nearly half your training rows and inflates the
+score you report.
+
+## Citation
+
+If knownAt or the study helps your work, please cite the paper. GitHub shows
+a ready-made citation under **Cite this repository**, or use the DOI:
+[10.5281/zenodo.24012991](https://doi.org/10.5281/zenodo.24012991).
+
+A star helps other ML practitioners find this before their next model ships
+with leaked features.
 
 ## Development
 
