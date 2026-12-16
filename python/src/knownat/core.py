@@ -41,36 +41,58 @@ class PitFeature:
     window_seconds: Optional[float] = None
     na_rm: bool = True
     tie_by: Optional[str] = None
+    calendar_months: Optional[int] = None
+
+
+def _feature(op, column, window, na_rm=True, tie_by=None):
+    months = _parse_calendar(window)
+    return PitFeature(op, column,
+                      None if months else _parse_window(window),
+                      na_rm, tie_by, months)
+
+
+def _parse_calendar(window):
+    """'1 calendar month' / '3 calendar months' / '1 calendar year'."""
+    if isinstance(window, str) and "calendar" in window:
+        parts = window.split()
+        n = int(parts[0])
+        unit = parts[-1].rstrip("s")
+        if unit == "month":
+            return n
+        if unit == "year":
+            return 12 * n
+        raise KnownAtError(f"Unsupported calendar window {window!r}")
+    return None
 
 
 def pit_sum(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
-    return PitFeature("sum", column, _parse_window(window), na_rm)
+    return _feature("sum", column, window, na_rm)
 
 
 def pit_mean(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
-    return PitFeature("mean", column, _parse_window(window), na_rm)
+    return _feature("mean", column, window, na_rm)
 
 
 def pit_count(window: Any = None) -> PitFeature:
-    return PitFeature("count", None, _parse_window(window))
+    return _feature("count", None, window)
 
 
 def pit_min(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
-    return PitFeature("min", column, _parse_window(window), na_rm)
+    return _feature("min", column, window, na_rm)
 
 
 def pit_max(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
-    return PitFeature("max", column, _parse_window(window), na_rm)
+    return _feature("max", column, window, na_rm)
 
 
 def pit_last(column: str, window: Any = None,
              tie_by: Optional[str] = None) -> PitFeature:
-    return PitFeature("last", column, _parse_window(window), True, tie_by)
+    return _feature("last", column, window, True, tie_by)
 
 
 def pit_first(column: str, window: Any = None,
               tie_by: Optional[str] = None) -> PitFeature:
-    return PitFeature("first", column, _parse_window(window), True, tie_by)
+    return _feature("first", column, window, True, tie_by)
 
 
 @dataclass
@@ -226,7 +248,11 @@ def _pit_build_one(spine: pd.DataFrame, view: PitView, at: str,
 
         for name, feat in features.items():
             sel = base
-            if feat.window_seconds is not None:
+            if feat.calendar_months:
+                lower = (pd.Timestamp(at_s[i], unit="s")
+                         - pd.DateOffset(months=feat.calendar_months))
+                sel = sel[event_s[sel] > lower.timestamp()]
+            elif feat.window_seconds is not None:
                 sel = sel[event_s[sel] > at_s[i] - feat.window_seconds]
             stats[name]["eligible"] += len(sel)
             if len(sel) == 0:

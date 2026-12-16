@@ -223,3 +223,28 @@ def test_predict_one_online():
                           features={"total": pit_sum("amount"),
                                     "n": pit_count()})
     assert out == {"total": 10.0, "n": 1}
+
+
+def test_calendar_window():
+    events = pd.DataFrame({
+        "id": [1, 1, 1],
+        "event_time": pd.to_datetime(
+            ["2026-01-31", "2026-02-01", "2026-02-15"]),
+        "known_time": pd.to_datetime(
+            ["2026-01-31", "2026-02-01", "2026-02-15"]),
+        "amount": [100.0, 10.0, 5.0],
+    })
+    spine = pd.DataFrame({"id": [1],
+                          "at": pd.to_datetime(["2026-02-28"])})
+    view = pit_view(events, key="id", event_time="event_time",
+                    known_time="known_time")
+    out = pit_build(spine, view, at="at", features={
+        "cal": pit_sum("amount", window="1 calendar month"),
+        "fixed": pit_sum("amount", window="30 days")})
+    # Calendar: after Jan 28, all three. Fixed 30d: after Jan 29, all three.
+    assert out["cal"].iloc[0] == 115.0
+    spine2 = pd.DataFrame({"id": [1],
+                           "at": pd.to_datetime(["2026-03-31"])})
+    out2 = pit_build(spine2, view, at="at", features={
+        "cal": pit_sum("amount", window="1 calendar month")})
+    assert out2["cal"].iloc[0] == 0.0
