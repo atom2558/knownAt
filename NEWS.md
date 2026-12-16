@@ -1,5 +1,6 @@
 # knownAt (development version)
 
+* Example dataset `late_arriving` (closes #16).
 * R: online `pit_predict_one()`, matching Python.
 * R: revisions support in `pit_view(revisions = TRUE)`, matching Python.
 * Python: calendar windows, e.g. window='1 calendar month'.
