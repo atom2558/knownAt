@@ -59,3 +59,15 @@ eligible/empty counts.
 
 MIT. Author: Umesh Tharuka Malaviarachchi
 ([ORCID 0009-0005-6314-9528](https://orcid.org/0009-0005-6314-9528)).
+
+## Composite keys and multiple views
+
+```python
+view = pit_view(events, key=["customer", "product"],
+                event_time="occurred", known_time="loaded")
+
+out = pit_build(spine, {"tx": tx_view, "tickets": ticket_view}, at="at",
+                features={"tx": {"total": pit_sum("amount")},
+                          "tickets": {"n": pit_count()}})
+# columns: tx_total, tickets_n; audit under out.audit["views"]
+```

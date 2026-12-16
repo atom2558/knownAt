@@ -79,3 +79,51 @@ def test_pit_first():
     assert res["first_amt"].iloc[0] == 10.0
     assert res["first_amt"].iloc[1] == 10.0
     assert np.isnan(res["first_amt"].iloc[3])
+
+
+def test_composite_key():
+    events = pd.DataFrame({
+        "customer": ["A", "A", "A"],
+        "product": ["x", "y", "x"],
+        "occurred": pd.to_datetime(["2026-01-01", "2026-01-02", "2026-01-03"]),
+        "loaded": pd.to_datetime(["2026-01-01", "2026-01-02", "2026-01-10"]),
+        "amount": [10.0, 100.0, 30.0],
+    })
+    spine = pd.DataFrame({
+        "customer": ["A"], "product": ["x"],
+        "at": pd.to_datetime(["2026-01-05"]),
+    })
+    view = pit_view(events, key=["customer", "product"],
+                    event_time="occurred", known_time="loaded")
+    out = pit_build(spine, view, at="at",
+                    features={"total": pit_sum("amount")})
+    assert out["total"].iloc[0] == 10.0
+
+
+def test_multiple_views():
+    tx = pd.DataFrame({
+        "customer": ["A", "A"],
+        "occurred": pd.to_datetime(["2026-01-01", "2026-01-03"]),
+        "loaded": pd.to_datetime(["2026-01-01", "2026-01-12"]),
+        "amount": [10.0, 50.0],
+    })
+    tickets = pd.DataFrame({
+        "customer": ["A"],
+        "occurred": pd.to_datetime(["2026-01-02"]),
+        "loaded": pd.to_datetime(["2026-01-02"]),
+    })
+    spine = pd.DataFrame({"customer": ["A"],
+                          "at": pd.to_datetime(["2026-01-10"])})
+    out = pit_build(
+        spine,
+        {"tx": pit_view(tx, key="customer", event_time="occurred",
+                        known_time="loaded"),
+         "tickets": pit_view(tickets, key="customer",
+                             event_time="occurred", known_time="loaded")},
+        at="at",
+        features={"tx": {"total": pit_sum("amount")},
+                  "tickets": {"n": pit_count()}},
+    )
+    assert out["tx_total"].iloc[0] == 10.0
+    assert out["tickets_n"].iloc[0] == 1
+    assert set(out.audit["views"]) == {"tx", "tickets"}

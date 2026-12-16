@@ -1,3 +1,8 @@
+# knownAt (development version)
+
+* Python: composite entity keys (`key=[...]`) and multiple views in one
+  `pit_build()` call, with per-view audit. Python version 0.2.0.
+
 # knownAt 0.2.0
 
 * Adds `pit_first(column, window, na_rm, tie_by)` for earliest known value
