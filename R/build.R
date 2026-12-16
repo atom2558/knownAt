@@ -132,7 +132,11 @@ validate_view_rows <- function(view, strict) {
   list(
     data = valid_data,
     invalid_count = invalid_count,
-    duplicate_count = sum(duplicated(valid_data)),
+    duplicate_count = if (requireNamespace("data.table", quietly = TRUE)) {
+      sum(duplicated(data.table::as.data.table(valid_data)))
+    } else {
+      sum(duplicated(valid_data))
+    },
     preknown_count = if (nrow(valid_data)) {
       sum(
         time_to_seconds(valid_data[[view$known_time]]) <

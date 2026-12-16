@@ -275,24 +275,15 @@ canonical_key <- function(x) {
       class = "knownat_validation_error"
     )
   }
-  if (identical(kind, "numeric")) {
-    return(vapply(
-      x,
-      function(value) {
-        if (is.na(value)) "<NA>" else format(value, digits = 17L, trim = TRUE)
-      },
-      character(1L)
-    ))
-  }
-  if (identical(kind, "Date") || identical(kind, "POSIXct")) {
-    values <- time_to_seconds(x)
-    return(vapply(
-      values,
-      function(value) {
-        if (is.na(value)) "<NA>" else format(value, digits = 17L, trim = TRUE)
-      },
-      character(1L)
-    ))
+  if (identical(kind, "numeric") || kind %in% c("Date", "POSIXct")) {
+    values <- if (identical(kind, "numeric")) {
+      as.numeric(x)
+    } else {
+      time_to_seconds(x)
+    }
+    out <- formatC(values, format = "g", digits = 17L)
+    out[is.na(values)] <- "<NA>"
+    return(out)
   }
   values <- as.character(x)
   values[is.na(x)] <- "<NA>"
