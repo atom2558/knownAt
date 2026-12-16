@@ -1,8 +1,8 @@
 # knownAt (development version)
 
-* Python: test fixed-duration windows during the repeated daylight saving hour.
 * Python: composite entity keys (`key=[...]`) and multiple views in one
   `pit_build()` call, with per-view audit. Python version 0.2.0.
+* Python: test fixed-duration windows during the repeated daylight saving hour.
 
 # knownAt 0.2.0
 
