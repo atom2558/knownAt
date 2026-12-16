@@ -1,6 +1,6 @@
 # Changelog
 
-## knownAt (development version)
+## knownAt 0.2.0
 
 - Adds `pit_first(column, window, na_rm, tie_by)` for earliest known
   value features with deterministic tie-breaking matching
