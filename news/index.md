@@ -8,6 +8,11 @@
   [`pit_build()`](https://umeshtharukaofficial.github.io/knownAt/reference/pit_build.md)
   drops from about 47s to about 5s. Results are unchanged.
 - Adds `inst/benchmarks/benchmark-build.R` to reproduce the timings.
+- Adds
+  [`step_pit_features()`](https://umeshtharukaofficial.github.io/knownAt/reference/step_pit_features.md),
+  a tidymodels recipes step that builds dual-clock features inside
+  prep/bake workflows, so training and test data follow the same
+  known-time rule. Requires the recipes package (in Suggests).
 
 ## knownAt 0.1.0
 

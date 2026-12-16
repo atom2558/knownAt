@@ -17,6 +17,11 @@
   [`pit_last()`](https://umeshtharukaofficial.github.io/knownAt/reference/pit_features.md)
   : Define Historical Feature Specifications
 
+## tidymodels
+
+- [`step_pit_features()`](https://umeshtharukaofficial.github.io/knownAt/reference/step_pit_features.md)
+  : Add dual-clock point-in-time features in a tidymodels recipe
+
 ## Diagnostics
 
 - [`pit_audit()`](https://umeshtharukaofficial.github.io/knownAt/reference/pit_audit.md)
