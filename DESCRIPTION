@@ -18,8 +18,11 @@ Depends: R (>= 4.1.0)
 Suggests:
     data.table,
     knitr,
+    recipes,
     rmarkdown,
+    tibble,
     testthat (>= 3.0.0)
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Language: en-US
+RoxygenNote: 7.3.1
