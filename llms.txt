@@ -28,6 +28,10 @@ A feature row is eligible for a prediction made at time `t` only when:
 The bounded interval is therefore `(t - window, t]`. Durations are
 fixed: one day means exactly 86,400 seconds for `POSIXct` data.
 
+![knownAt demo](reference/figures/demo.gif)
+
+knownAt demo
+
 ## Why two clocks matter
 
 A transaction may happen on Monday but arrive in the warehouse on

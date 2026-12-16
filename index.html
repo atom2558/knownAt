@@ -70,6 +70,9 @@ event_time &lt;= t
 known_time &lt;= t - safety_lag
 event_time &gt; t - window       # when a window is supplied</code></pre>
 <p>The bounded interval is therefore <code>(t - window, t]</code>. Durations are fixed: one day means exactly 86,400 seconds for <code>POSIXct</code> data.</p>
+<div class="float">
+<img src="reference/figures/demo.gif" alt="knownAt demo"><div class="figcaption">knownAt demo</div>
+</div>
 <div class="section level2">
 <h2 id="why-two-clocks-matter">Why two clocks matter<a class="anchor" aria-label="anchor" href="#why-two-clocks-matter"></a>
 </h2>
