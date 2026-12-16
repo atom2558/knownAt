@@ -18,6 +18,7 @@ Depends: R (>= 4.1.0)
 Suggests:
     data.table,
     knitr,
+    quarto,
     recipes,
     rmarkdown,
     tibble,
