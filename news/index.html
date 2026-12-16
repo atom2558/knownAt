@@ -39,7 +39,8 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="knownat-development-version">knownAt (development version)<a class="anchor" aria-label="anchor" href="#knownat-development-version"></a></h2>
-<ul><li>Much faster builds on large inputs: key canonicalisation is vectorised and the duplicate-row audit uses data.table when it is installed. On simulated data with 1,000,000 events and 10,000 spine rows, <code><a href="../reference/pit_build.html">pit_build()</a></code> drops from about 47s to about 5s. Results are unchanged.</li>
+<ul><li>Adds <code>pit_first(column, window, na_rm, tie_by)</code> for earliest known value features with deterministic tie-breaking matching <code><a href="../reference/pit_features.html">pit_last()</a></code>.</li>
+<li>Much faster builds on large inputs: key canonicalisation is vectorised and the duplicate-row audit uses data.table when it is installed. On simulated data with 1,000,000 events and 10,000 spine rows, <code><a href="../reference/pit_build.html">pit_build()</a></code> drops from about 47s to about 5s. Results are unchanged.</li>
 <li>Adds <code>inst/benchmarks/benchmark-build.R</code> to reproduce the timings.</li>
 <li>Adds a Python port in <code>python/</code> (<code>pip install knownat</code>), mirroring the R semantics for pandas.</li>
 <li>Adds <code><a href="../reference/step_pit_features.html">step_pit_features()</a></code>, a tidymodels recipes step that builds dual-clock features inside prep/bake workflows, so training and test data follow the same known-time rule. Requires the recipes package (in Suggests).</li>

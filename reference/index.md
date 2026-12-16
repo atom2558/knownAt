@@ -14,6 +14,7 @@
   [`pit_count()`](https://umeshtharukaofficial.github.io/knownAt/reference/pit_features.md)
   [`pit_min()`](https://umeshtharukaofficial.github.io/knownAt/reference/pit_features.md)
   [`pit_max()`](https://umeshtharukaofficial.github.io/knownAt/reference/pit_features.md)
+  [`pit_first()`](https://umeshtharukaofficial.github.io/knownAt/reference/pit_features.md)
   [`pit_last()`](https://umeshtharukaofficial.github.io/knownAt/reference/pit_features.md)
   : Define Historical Feature Specifications
 
