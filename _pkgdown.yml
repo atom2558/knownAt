@@ -6,6 +6,7 @@ reference:
     contents:
       - pit_view
       - pit_build
+      - pit_predict_one
   - title: Feature specifications
     contents:
       - pit_sum
