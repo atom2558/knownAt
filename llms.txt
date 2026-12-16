@@ -7,6 +7,8 @@ MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://umeshtharukaoff
 4.1](https://img.shields.io/badge/R-%3E%3D%204.1-276DC3.svg)](https://www.r-project.org/)
 [![R-CMD-check](https://github.com/umeshtharukaofficial/knownAt/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/umeshtharukaofficial/knownAt/actions/workflows/R-CMD-check.yaml)
 [![pkgdown](https://github.com/umeshtharukaofficial/knownAt/actions/workflows/pkgdown.yaml/badge.svg)](https://umeshtharukaofficial.github.io/knownAt/)
+[![PyPI](https://img.shields.io/pypi/v/knownat.svg)](https://pypi.org/project/knownat/)
+[![Python](https://github.com/umeshtharukaofficial/knownAt/actions/workflows/python-ci.yml/badge.svg)](https://github.com/umeshtharukaofficial/knownAt/actions/workflows/python-ci.yml)
 
 **Your offline metrics are lying to you if your features use facts that
 had not arrived yet.**
@@ -56,19 +58,16 @@ From GitHub:
 remotes::install_github("umeshtharukaofficial/knownAt")
 ```
 
-Or install the source archive:
+Python users get the same semantics for pandas:
 
-``` r
-
-install.packages(
-  "knownAt_0.1.0.tar.gz",
-  repos = NULL,
-  type = "source"
-)
+``` bash
+pip install knownat
 ```
 
-Version 0.1 requires R 4.1 or newer and has no required runtime package
-dependencies.
+knownAt 0.2.0 requires R 4.1 or newer and has no required runtime
+package dependencies. Optional integrations (data.table, tidymodels
+recipes) are in Suggests and activate only when installed. A CRAN
+submission of 0.2.0 is in review.
 
 ## Quick start
 
@@ -124,13 +123,32 @@ The `1000` transaction is excluded from the first label row because it
 was not known until January 5. It becomes eligible for the second label
 row.
 
-## Version 0.1 scope
+## What is in 0.2.0
 
-Version 0.1 deliberately supports one event view, one entity key,
-in-memory `data.frame`-compatible inputs, immutable fact rows, and fixed
-duration windows in seconds, minutes, hours, days, or weeks. A
-`data.table` is accepted without being modified by reference; the result
-is returned as a data-frame subclass.
+- **Feature specs**: `pit_sum`, `pit_mean`, `pit_count`, `pit_min`,
+  `pit_max`, `pit_first` and `pit_last` over fixed-duration windows
+  (seconds to weeks), with deterministic tie-breaking for first/last and
+  explicit NA handling.
+- **Audit diagnostics**: every build carries
+  [`pit_audit()`](https://umeshtharukaofficial.github.io/knownAt/reference/pit_audit.md)
+  counts (candidate pairs, rows excluded as not-yet-known or
+  future-event, per-feature eligible and empty rows) and
+  [`pit_explain()`](https://umeshtharukaofficial.github.io/knownAt/reference/pit_explain.md)
+  for the plan, so leakage decisions are inspectable, not silent.
+- **tidymodels**:
+  [`step_pit_features()`](https://umeshtharukaofficial.github.io/knownAt/reference/step_pit_features.md)
+  builds dual-clock features inside recipes prep/bake, so training and
+  test data follow the same known-time rule.
+- **Performance**: vectorised key canonicalisation; on simulated data
+  with 1,000,000 events and 10,000 spine rows,
+  [`pit_build()`](https://umeshtharukaofficial.github.io/knownAt/reference/pit_build.md)
+  runs in about 5 seconds (benchmark script in
+  `inst/benchmarks/benchmark-build.R`).
+- **Python**: `pip install knownat` mirrors the R semantics for pandas.
+
+Scope: one event view, one entity key, in-memory `data.frame`-compatible
+inputs, immutable fact rows. A `data.table` is accepted without being
+modified by reference; the result is returned as a data-frame subclass.
 
 The plan and audit describe the complete build result. Subsetting a
 `pit_result` therefore returns an ordinary data frame and removes those
@@ -139,7 +157,7 @@ diagnostics are required.
 
 Corrections/revisions, multiple views, compound entity keys,
 calendar-month windows, SQL compilation, DuckDB, and online serving are
-planned extensions, not implied by the 0.1 API.
+planned extensions, not implied by the 0.2 API.
 
 ## The research behind it
 
@@ -181,12 +199,10 @@ devtools::test()
 devtools::check()
 ```
 
-The delivered implementation passed a base-R integration run plus 35
-test blocks and 134 expectations in R 4.3.0. A native
-`R CMD check --as-cran` is still required on standard R installations
-before submission.
-
-Before publishing, ensure `R CMD check --as-cran` passes cleanly.
+CI runs R-CMD-check on macOS, Windows and Ubuntu (R devel, release and
+oldrel-1), pkgdown, and Python 3.10-3.13. `R CMD check --as-cran` on
+0.2.0: 0 errors, 0 warnings, 2 NOTEs (new submission; HTML tidy
+unavailable on the runner).
 
 ## Contributing
 
@@ -215,8 +231,9 @@ pip install knownat
 ```
 
 It mirrors the R semantics: `pit_view`, `pit_build`, `pit_sum`,
-`pit_mean`, `pit_count`, `pit_min`, `pit_max` and `pit_last` for pandas,
-with the same dual-clock eligibility rule and audit diagnostics.
+`pit_mean`, `pit_count`, `pit_min`, `pit_max`, `pit_first` and
+`pit_last` for pandas, with the same dual-clock eligibility rule and
+audit diagnostics.
 
 # Package index
 
