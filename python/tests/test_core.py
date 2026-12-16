@@ -172,3 +172,45 @@ def test_revisions_latest_known_version_wins():
                               "n": pit_count()})
     assert list(out["total"]) == [15.0, 104.0]
     assert list(out["n"]) == [2, 2]
+
+
+def test_property_no_future_knowledge_leaks():
+    rng = np.random.default_rng(42)
+    for trial in range(50):
+        n = 40
+        event = pd.Timestamp("2026-01-01") + pd.to_timedelta(
+            rng.integers(0, 60, n), unit="D")
+        known = event + pd.to_timedelta(rng.integers(0, 20, n), unit="D")
+        events = pd.DataFrame({
+            "id": rng.integers(1, 4, n), "event_time": event,
+            "known_time": known, "amount": rng.normal(0, 10, n),
+        })
+        spine = pd.DataFrame({
+            "id": rng.integers(1, 4, 10),
+            "at_time": pd.Timestamp("2026-01-01") + pd.to_timedelta(
+                rng.integers(0, 80, 10), unit="D"),
+        })
+        view = pit_view(events, key="id", event_time="event_time",
+                        known_time="known_time")
+        out = pit_build(spine, view, at="at_time",
+                        features={"total": pit_sum("amount"),
+                                  "n": pit_count()})
+        for i, row in spine.iterrows():
+            eligible = events[
+                (events.id == row.id)
+                & (events.event_time <= row["at_time"])
+                & (events.known_time <= row["at_time"])]
+            assert out.loc[i, "n"] == len(eligible)
+            assert out.loc[i, "total"] == pytest.approx(
+                eligible.amount.sum())
+        # Adding a future-known row must never change earlier predictions.
+        poisoned = pd.concat([events, pd.DataFrame({
+            "id": [1], "event_time": [pd.Timestamp("2026-01-01")],
+            "known_time": [pd.Timestamp("2027-01-01")],
+            "amount": [1e9],
+        })], ignore_index=True)
+        out2 = pit_build(spine, pit_view(
+            poisoned, key="id", event_time="event_time",
+            known_time="known_time"), at="at_time",
+            features={"total": pit_sum("amount"), "n": pit_count()})
+        assert list(out2["total"]) == list(out["total"])
