@@ -214,3 +214,12 @@ def test_property_no_future_knowledge_leaks():
             known_time="known_time"), at="at_time",
             features={"total": pit_sum("amount"), "n": pit_count()})
         assert list(out2["total"]) == list(out["total"])
+
+
+def test_predict_one_online():
+    from knownat import pit_predict_one
+    view, spine = make()
+    out = pit_predict_one(view, {"id": 1}, at="2026-01-10",
+                          features={"total": pit_sum("amount"),
+                                    "n": pit_count()})
+    assert out == {"total": 10.0, "n": 1}

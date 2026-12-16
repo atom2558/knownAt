@@ -332,3 +332,18 @@ def pit_build(spine: pd.DataFrame, view: Any, at: str,
     result.plan = {"views": plans, "at": at, "safety_lag_seconds":
                    _parse_window(safety_lag) if safety_lag else 0.0}
     return result
+
+
+def pit_predict_one(view: Any, key_values: Mapping[str, Any], at: Any,
+                    features: Mapping[str, PitFeature],
+                    safety_lag: Any = 0, strict: bool = True) -> dict:
+    """Online single-row prediction-time features.
+
+    ``key_values`` maps entity key column names to values; ``at`` is the
+    prediction timestamp. Returns a dict of feature values using exactly
+    the same dual-clock eligibility as :func:`pit_build`.
+    """
+    spine = pd.DataFrame([{**key_values, "_at": pd.Timestamp(at)}])
+    out = pit_build(spine, view, at="_at", features=features,
+                    safety_lag=safety_lag, strict=strict)
+    return {name: out[name].iloc[0] for name in features}

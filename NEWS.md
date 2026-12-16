@@ -1,5 +1,6 @@
 # knownAt (development version)
 
+* Python: online single-row API `pit_predict_one()`. Python version 0.2.3.
 * Python: revisions support - `pit_view(..., revisions=True)` keeps only
   the latest known version per `row_id` at each prediction time.
   Python version 0.2.2.
