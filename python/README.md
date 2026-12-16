@@ -47,7 +47,8 @@ print(result.audit)
 
 ## Features
 
-`pit_sum`, `pit_mean`, `pit_count`, `pit_min`, `pit_max`, `pit_last`,
+`pit_sum`, `pit_mean`, `pit_count`, `pit_min`, `pit_max`, `pit_first`,
+`pit_last`,
 each with an optional lookback `window` (`"30 days"`, seconds, or
 `pd.Timedelta`). `pit_build` also takes `safety_lag` and `strict`, and
 the result carries `.audit` diagnostics: candidate pairs, pairs excluded

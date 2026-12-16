@@ -68,6 +68,11 @@ def pit_last(column: str, window: Any = None,
     return PitFeature("last", column, _parse_window(window), True, tie_by)
 
 
+def pit_first(column: str, window: Any = None,
+              tie_by: Optional[str] = None) -> PitFeature:
+    return PitFeature("first", column, _parse_window(window), True, tie_by)
+
+
 @dataclass
 class PitView:
     data: pd.DataFrame
@@ -198,23 +203,27 @@ def pit_build(spine: pd.DataFrame, view: PitView, at: str,
                 stats[name]["empty"] += 1
             if feat.op == "count":
                 out[name].append(len(sel))
-            elif feat.op == "last":
+            elif feat.op in ("first", "last"):
                 if len(sel) == 0:
                     out[name].append(np.nan)
                 else:
+                    is_first = feat.op == "first"
                     order = np.lexsort((known_s[sel], event_s[sel]))
-                    top = sel[order[-1]]
+                    top = sel[order[0] if is_first else order[-1]]
                     tied = sel[(event_s[sel] == event_s[top])
                                & (known_s[sel] == known_s[top])]
                     if len(tied) > 1:
                         tie_col = feat.tie_by or view.row_id
                         if tie_col is None:
                             raise KnownAtError(
-                                f"Ambiguous pit_last tie for feature {name!r} "
-                                f"at spine row {i}; supply tie_by or row_id"
+                                f"Ambiguous pit_{feat.op} tie for feature "
+                                f"{name!r} at spine row {i}; supply tie_by "
+                                "or row_id"
                             )
                         tie_values = source[tie_col].to_numpy()[tied]
-                        top = tied[np.argmax(tie_values)]
+                        pick = (np.argmin(tie_values) if is_first
+                                else np.argmax(tie_values))
+                        top = tied[pick]
                     out[name].append(source[feat.column].to_numpy()[top])
             else:
                 values = pd.to_numeric(
