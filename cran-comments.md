@@ -1,6 +1,6 @@
 ## Release summary
 
-This is the first CRAN submission of knownAt, version 0.2.0. It builds
+This is the first CRAN submission of knownAt, version 0.2.1. It builds
 historical machine-learning features using only facts that had occurred
 and were known at each prediction time (dual-clock point-in-time
 correctness), backed by a published temporal leakage study
@@ -27,3 +27,6 @@ synthetic data. Optional integrations (data.table duplicate audit,
 tidymodels recipes step) are in Suggests and are used only when
 installed. The python/ directory in the source repository is excluded
 from the package build via .Rbuildignore.
+
+Resubmission: fixed lookback spelling, README file URIs, and Authors@R
+comment format flagged by incoming checks.

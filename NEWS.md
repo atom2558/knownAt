@@ -1,4 +1,4 @@
-# knownAt (development version)
+# knownAt 0.2.1
 
 * R: composite entity keys (`key = c(a, b)`) and multiple views in one
   `pit_build()` call, with per-view audit.

@@ -195,7 +195,7 @@ runner).
 
 Contributions are welcome - start with a
 [good first issue](https://github.com/umeshtharukaofficial/knownAt/labels/good%20first%20issue)
-and see [CONTRIBUTING.md](CONTRIBUTING.md). Questions go in
+and see [CONTRIBUTING.md](https://github.com/umeshtharukaofficial/knownAt/blob/main/CONTRIBUTING.md). Questions go in
 [Discussions](https://github.com/umeshtharukaofficial/knownAt/discussions).
 Documentation lives at
 [umeshtharukaofficial.github.io/knownAt](https://umeshtharukaofficial.github.io/knownAt/).
@@ -209,7 +209,7 @@ Documentation lives at
 
 ## Python
 
-A Python port lives in [`python/`](python/) in this repository:
+A Python port lives in [`python/`](https://github.com/umeshtharukaofficial/knownAt/tree/main/python) in this repository:
 
 ```bash
 pip install knownat
