@@ -5,6 +5,8 @@
 MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://umeshtharukaofficial.github.io/knownAt/LICENSE)
 [![R \>=
 4.1](https://img.shields.io/badge/R-%3E%3D%204.1-276DC3.svg)](https://www.r-project.org/)
+[![R-CMD-check](https://github.com/umeshtharukaofficial/knownAt/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/umeshtharukaofficial/knownAt/actions/workflows/R-CMD-check.yaml)
+[![pkgdown](https://github.com/umeshtharukaofficial/knownAt/actions/workflows/pkgdown.yaml/badge.svg)](https://umeshtharukaofficial.github.io/knownAt/)
 
 **Your offline metrics are lying to you if your features use facts that
 had not arrived yet.**
@@ -174,3 +176,19 @@ test blocks and 134 expectations in R 4.3.0. A native
 before submission.
 
 Before publishing, ensure `R CMD check --as-cran` passes cleanly.
+
+## Contributing
+
+Contributions are welcome - start with a [good first
+issue](https://github.com/umeshtharukaofficial/knownAt/labels/good%20first%20issue)
+and see
+[CONTRIBUTING.md](https://umeshtharukaofficial.github.io/knownAt/CONTRIBUTING.md).
+Questions go in
+[Discussions](https://github.com/umeshtharukaofficial/knownAt/discussions).
+Documentation lives at
+[umeshtharukaofficial.github.io/knownAt](https://umeshtharukaofficial.github.io/knownAt/).
+
+## Contributors
+
+[![knownAt
+contributors](https://contrib.rocks/image?repo=umeshtharukaofficial/knownAt)](https://github.com/umeshtharukaofficial/knownAt/graphs/contributors)
