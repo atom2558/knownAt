@@ -12,6 +12,8 @@ Description: Builds historical machine-learning features using only facts that
     validation, and diagnostics for late-arriving and future-dated records.
 License: MIT + file LICENSE
 Encoding: UTF-8
+URL: https://umeshtharukaofficial.github.io/knownAt/, https://github.com/umeshtharukaofficial/knownAt
+BugReports: https://github.com/umeshtharukaofficial/knownAt/issues
 Depends: R (>= 4.1.0)
 Suggests:
     data.table,
