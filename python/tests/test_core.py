@@ -2,7 +2,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from knownat import (KnownAtError, pit_build, pit_count, pit_last, pit_mean,
+from knownat import (KnownAtError, pit_build, pit_count, pit_first, pit_last,
+                     pit_mean,
                      pit_sum, pit_view)
 
 
@@ -69,3 +70,12 @@ def test_tie_requires_tiebreak():
     with pytest.raises(KnownAtError):
         pit_build(spine, view, at="at",
                   features={"last_amt": pit_last("amount")})
+
+
+def test_pit_first():
+    view, spine = make()
+    res = pit_build(spine, view, at="at", features={
+        "first_amt": pit_first("amount")})
+    assert res["first_amt"].iloc[0] == 10.0
+    assert res["first_amt"].iloc[1] == 10.0
+    assert np.isnan(res["first_amt"].iloc[3])
