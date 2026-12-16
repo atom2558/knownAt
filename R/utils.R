@@ -314,3 +314,37 @@ deterministic_order_value <- function(x) {
     class = "knownat_validation_error"
   )
 }
+
+resolve_key_columns <- function(expr, data, arg, env) {
+  if (is.call(expr) && identical(expr[[1L]], as.name("c"))) {
+    parts <- as.list(expr)[-1L]
+    names_out <- vapply(parts, function(part) {
+      resolve_data_column(part, data, arg, env)
+    }, character(1))
+  } else {
+    value <- try(eval(expr, envir = env), silent = TRUE)
+    if (!inherits(value, "try-error") && is.character(value) &&
+        length(value) > 1L && !anyNA(value)) {
+      names_out <- value
+    } else {
+      names_out <- resolve_data_column(expr, data, arg, env)
+    }
+  }
+  if (!length(names_out) || anyDuplicated(names_out) ||
+      !all(names_out %in% names(data))) {
+    knownat_abort(
+      sprintf("`%s` must identify column(s) in the supplied data.", arg),
+      class = "knownat_name_error"
+    )
+  }
+  names_out
+}
+
+valid_key_frame <- function(data, cols) {
+  Reduce(`&`, lapply(cols, function(col) valid_key_values(data[[col]])))
+}
+
+canonical_composite_key <- function(data, cols) {
+  parts <- lapply(cols, function(col) canonical_key(data[[col]]))
+  do.call(paste, c(parts, sep = "\x1f"))
+}
