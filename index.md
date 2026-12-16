@@ -192,3 +192,17 @@ Documentation lives at
 
 [![knownAt
 contributors](https://contrib.rocks/image?repo=umeshtharukaofficial/knownAt)](https://github.com/umeshtharukaofficial/knownAt/graphs/contributors)
+
+## Python
+
+A Python port lives in
+[`python/`](https://umeshtharukaofficial.github.io/knownAt/python/) in
+this repository:
+
+``` bash
+pip install knownat
+```
+
+It mirrors the R semantics: `pit_view`, `pit_build`, `pit_sum`,
+`pit_mean`, `pit_count`, `pit_min`, `pit_max` and `pit_last` for pandas,
+with the same dual-clock eligibility rule and audit diagnostics.
