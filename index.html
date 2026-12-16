@@ -74,6 +74,43 @@ event_time &gt; t - window       # when a window is supplied</code></pre>
 <h2 id="why-two-clocks-matter">Why two clocks matter<a class="anchor" aria-label="anchor" href="#why-two-clocks-matter"></a>
 </h2>
 <p>A transaction may happen on Monday but arrive in the warehouse on Thursday. A model prediction made on Tuesday must not use it, even though its event date is Monday. Joining on event time alone silently leaks information from the future.</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr>
+<th></th>
+<th>Event-time-only</th>
+<th>Dual-clock (<code>knownAt</code>)</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Eligibility check</td>
+<td>
+<code>event_time &lt;= t</code> (plus entity key and window)</td>
+<td>
+<code>event_time &lt;= t</code> <strong>and</strong> <code>known_time &lt;= t - safety_lag</code> (plus entity key and window)</td>
+</tr>
+<tr>
+<td>What it asks</td>
+<td>Did the fact happen by prediction time <code>t</code>?</td>
+<td>Did the fact happen by <code>t</code>, and had it actually arrived by <code>t</code>?</td>
+</tr>
+<tr>
+<td>What leaks</td>
+<td>Facts that happened before <code>t</code> but only became available after <code>t</code>
+</td>
+<td>Nothing on either clock: late-arriving facts are excluded until they are known</td>
+</tr>
+<tr>
+<td>When they disagree</td>
+<td>A fact with <code>event_time &lt;= t</code> but <code>known_time &gt; t - safety_lag</code> is included</td>
+<td>The same fact is excluded from the row at <code>t</code> and becomes eligible only for later prediction times</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2">
 <h2 id="install">Install<a class="anchor" aria-label="anchor" href="#install"></a>
