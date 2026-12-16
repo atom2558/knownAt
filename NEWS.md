@@ -1,5 +1,7 @@
 # knownAt (development version)
 
+* Python: document and test empty spines and feature defaults when no events qualify.
+
 * Python: composite entity keys (`key=[...]`) and multiple views in one
   `pit_build()` call, with per-view audit. Python version 0.2.0.
 
