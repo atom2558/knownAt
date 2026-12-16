@@ -1,5 +1,6 @@
 # knownAt (development version)
 
+* R: revisions support in `pit_view(revisions = TRUE)`, matching Python.
 * Python: calendar windows, e.g. window='1 calendar month'.
   Python version 0.2.4.
 * Python: online single-row API `pit_predict_one()`. Python version 0.2.3.

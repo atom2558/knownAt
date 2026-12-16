@@ -120,7 +120,7 @@ validate_view_rows <- function(view, strict) {
       nchar(entity_key, type = "bytes"), ":", entity_key,
       nchar(row_key, type = "bytes"), ":", row_key
     )
-    if (anyDuplicated(combined)) {
+    if (!isTRUE(view$revisions) && anyDuplicated(combined)) {
       knownat_abort(
         "`row_id` must be unique within each entity key.",
         class = "knownat_validation_error"
@@ -530,6 +530,21 @@ pit_build_one <- function(spine, view, at, features, by = NULL,
     event_ok <- event_seconds[candidates] <= at_seconds[[i]]
     future_event_pairs <- future_event_pairs + sum(!event_ok)
     base_indices <- candidates[event_ok]
+    if (isTRUE(view$revisions) && length(base_indices)) {
+      row_ids <- canonical_key(source[[view$row_id]])
+      keep <- integer(0)
+      for (rid in unique(row_ids[base_indices])) {
+        same <- base_indices[row_ids[base_indices] == rid]
+        latest <- max(known_seconds[same])
+        winners <- same[known_seconds[same] == latest]
+        if (length(winners) > 1L) {
+          knownat_abort(sprintf(
+            "Ambiguous revision tie for row_id %s.", rid))
+        }
+        keep <- c(keep, winners)
+      }
+      base_indices <- sort(keep)
+    }
 
     for (j in seq_along(features)) {
       feature <- features[[j]]

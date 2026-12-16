@@ -15,7 +15,7 @@
 #' @return A `pit_view` object.
 #' @export
 pit_view <- function(data, key, event_time, known_time, row_id = NULL,
-                     name = NULL) {
+                     name = NULL, revisions = FALSE) {
   assert_data_frame(data, "data")
   env <- parent.frame()
   data_copy <- as.data.frame(data, stringsAsFactors = FALSE, optional = TRUE)
@@ -88,6 +88,9 @@ pit_view <- function(data, key, event_time, known_time, row_id = NULL,
     }
   }
 
+  if (isTRUE(revisions) && is.null(row_name)) {
+    knownat_abort("`revisions = TRUE` requires `row_id`.")
+  }
   if (is.null(name)) {
     proposed <- paste(deparse(substitute(data)), collapse = "")
     name <- if (nzchar(proposed) && nchar(proposed) <= 60L) proposed else "events"
@@ -102,6 +105,7 @@ pit_view <- function(data, key, event_time, known_time, row_id = NULL,
       known_time = known_name,
       row_id = row_name,
       name = name,
+      revisions = isTRUE(revisions),
       time_kind = event_kind
     ),
     class = "pit_view"
