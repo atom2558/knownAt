@@ -6,7 +6,7 @@ pit_view(data, key, event_time, known_time, row_id = NULL, name = NULL)
 }
 \arguments{
   \item{data}{A data frame or data-frame subclass containing immutable event rows.}
-  \item{key}{Bare entity-key column name or one column-name string.}
+  \item{key}{Bare entity-key column name, one string, or \code{c(...)} for a composite key.}
   \item{event_time}{Bare \code{Date} or \code{POSIXct} column describing when the event occurred.}
   \item{known_time}{Bare \code{Date} or \code{POSIXct} column describing when the row became available.}
   \item{row_id}{Optional bare column or string containing a non-missing physical-row identifier unique within entity.}
