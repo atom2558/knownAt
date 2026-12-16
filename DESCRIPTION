@@ -3,6 +3,7 @@ Type: Package
 Title: Point-in-Time Correct Feature Engineering
 Version: 0.1.0
 Authors@R: person("Umesh Tharuka", "Malaviarachchi",
+    email = "umeshtharukamalaviarachchi@xyloslabs.com",
     role = c("aut", "cre"),
     comment = c(ORCID = "0009-0005-6314-9528", O = "Sri Lanka Institute of Information Technology (SLIIT)"))
 Description: Builds historical machine-learning features using only facts that
