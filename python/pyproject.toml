@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "knownat"
-version = "0.1.0"
+version = "0.1.1"
 description = "Dual-clock point-in-time feature engineering for pandas - leakage-resistant historical features"
 readme = "README.md"
 license = { text = "MIT" }
