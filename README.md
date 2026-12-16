@@ -27,7 +27,7 @@ event_time > t - window       # when a window is supplied
 The bounded interval is therefore `(t - window, t]`. Durations are fixed:
 one day means exactly 86,400 seconds for `POSIXct` data.
 
-![knownAt demo](docs/demo.gif)
+![knownAt demo](man/figures/demo.gif)
 
 ## Why two clocks matter
 
