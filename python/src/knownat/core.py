@@ -1,0 +1,248 @@
+"""Dual-clock point-in-time feature engineering.
+
+Python port of the knownAt R package. A source row contributes to a
+prediction row only when the fact had occurred (event_time <= at) and was
+known (known_time <= at - safety_lag) at prediction time.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Mapping, Optional, Sequence
+
+import numpy as np
+import pandas as pd
+
+
+class KnownAtError(ValueError):
+    pass
+
+
+def _parse_window(window: Any) -> Optional[float]:
+    if window is None:
+        return None
+    if isinstance(window, (int, float)):
+        seconds = float(window)
+    elif isinstance(window, pd.Timedelta):
+        seconds = window.total_seconds()
+    elif isinstance(window, str):
+        seconds = pd.Timedelta(window).total_seconds()
+    else:
+        raise KnownAtError(f"Unsupported window type: {type(window).__name__}")
+    if seconds <= 0:
+        raise KnownAtError("window must be positive")
+    return seconds
+
+
+@dataclass(frozen=True)
+class PitFeature:
+    op: str
+    column: Optional[str] = None
+    window_seconds: Optional[float] = None
+    na_rm: bool = True
+    tie_by: Optional[str] = None
+
+
+def pit_sum(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
+    return PitFeature("sum", column, _parse_window(window), na_rm)
+
+
+def pit_mean(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
+    return PitFeature("mean", column, _parse_window(window), na_rm)
+
+
+def pit_count(window: Any = None) -> PitFeature:
+    return PitFeature("count", None, _parse_window(window))
+
+
+def pit_min(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
+    return PitFeature("min", column, _parse_window(window), na_rm)
+
+
+def pit_max(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
+    return PitFeature("max", column, _parse_window(window), na_rm)
+
+
+def pit_last(column: str, window: Any = None,
+             tie_by: Optional[str] = None) -> PitFeature:
+    return PitFeature("last", column, _parse_window(window), True, tie_by)
+
+
+@dataclass
+class PitView:
+    data: pd.DataFrame
+    key: str
+    event_time: str
+    known_time: str
+    row_id: Optional[str] = None
+    name: str = "view"
+
+
+def pit_view(data: pd.DataFrame, key: str, event_time: str, known_time: str,
+             row_id: Optional[str] = None,
+             name: Optional[str] = None) -> PitView:
+    for col, arg in [(key, "key"), (event_time, "event_time"),
+                     (known_time, "known_time")]:
+        if col not in data.columns:
+            raise KnownAtError(f"`{arg}` column {col!r} not found in data")
+    if row_id is not None and row_id not in data.columns:
+        raise KnownAtError(f"`row_id` column {row_id!r} not found in data")
+    return PitView(data.copy(), key, event_time, known_time, row_id,
+                   name or "view")
+
+
+class PitResult(pd.DataFrame):
+    _metadata = ["audit", "plan"]
+
+    @property
+    def _constructor(self):
+        return PitResult
+
+
+def _to_seconds(series: pd.Series) -> np.ndarray:
+    values = pd.to_datetime(series)
+    ns = values.to_numpy(dtype="datetime64[ns]").astype("int64")
+    out = ns.astype("float64") / 1e9
+    out[values.isna().to_numpy()] = np.nan
+    return out
+
+
+def _aggregate(values: np.ndarray, op: str, na_rm: bool) -> float:
+    if len(values) == 0:
+        return 0.0 if op == "sum" else np.nan
+    if not na_rm and np.isnan(values).any():
+        return np.nan
+    clean = values[~np.isnan(values)]
+    if len(clean) == 0:
+        return 0.0 if op == "sum" else np.nan
+    if op == "sum":
+        return float(clean.sum())
+    if op == "mean":
+        return float(clean.mean())
+    if op == "min":
+        return float(clean.min())
+    if op == "max":
+        return float(clean.max())
+    raise KnownAtError(f"Unknown aggregation {op!r}")
+
+
+def pit_build(spine: pd.DataFrame, view: PitView, at: str,
+              features: Mapping[str, PitFeature],
+              by: Optional[str] = None,
+              safety_lag: Any = 0,
+              strict: bool = True) -> PitResult:
+    if not features:
+        raise KnownAtError("features must be a non-empty mapping")
+    by = by or view.key
+    for col, arg in [(at, "at"), (by, "by")]:
+        if col not in spine.columns:
+            raise KnownAtError(f"`{arg}` column {col!r} not found in spine")
+    clash = set(features) & set(spine.columns)
+    if clash:
+        raise KnownAtError(f"Feature names clash with spine columns: {clash}")
+    lag = _parse_window(safety_lag) if safety_lag else 0.0
+    if lag is None:
+        lag = 0.0
+
+    source = view.data
+    event_s = _to_seconds(source[view.event_time])
+    known_s = _to_seconds(source[view.known_time])
+    valid_source = (
+        source[view.key].notna().to_numpy()
+        & np.isfinite(event_s) & np.isfinite(known_s)
+    )
+    if strict and not valid_source.all():
+        raise KnownAtError("Source has missing keys or clocks (strict=True)")
+
+    groups: dict[Any, np.ndarray] = {}
+    keys = source[view.key].to_numpy()
+    for idx in np.flatnonzero(valid_source):
+        groups.setdefault(keys[idx], []).append(idx)
+    groups = {k: np.asarray(v) for k, v in groups.items()}
+
+    at_s = _to_seconds(spine[at])
+    spine_keys = spine[by].to_numpy()
+    valid_spine = spine[by].notna().to_numpy() & np.isfinite(at_s)
+    if strict and not valid_spine.all():
+        raise KnownAtError("Spine has missing keys or clocks (strict=True)")
+
+    out: dict[str, list] = {name: [] for name in features}
+    stats = {name: {"eligible": 0, "empty": 0} for name in features}
+    candidate = not_known = future = unmatched = 0
+
+    for i in range(len(spine)):
+        if not valid_spine[i]:
+            for name, feat in features.items():
+                out[name].append(0 if feat.op == "count" else
+                                 0.0 if feat.op == "sum" else np.nan)
+                stats[name]["empty"] += 1
+            continue
+        idx = groups.get(spine_keys[i])
+        if idx is None:
+            unmatched += 1
+            idx = np.empty(0, dtype=int)
+        candidate += len(idx)
+        known_ok = known_s[idx] <= at_s[i] - lag
+        not_known += int((~known_ok).sum())
+        base = idx[known_ok]
+        event_ok = event_s[base] <= at_s[i]
+        future += int((~event_ok).sum())
+        base = base[event_ok]
+
+        for name, feat in features.items():
+            sel = base
+            if feat.window_seconds is not None:
+                sel = sel[event_s[sel] > at_s[i] - feat.window_seconds]
+            stats[name]["eligible"] += len(sel)
+            if len(sel) == 0:
+                stats[name]["empty"] += 1
+            if feat.op == "count":
+                out[name].append(len(sel))
+            elif feat.op == "last":
+                if len(sel) == 0:
+                    out[name].append(np.nan)
+                else:
+                    order = np.lexsort((known_s[sel], event_s[sel]))
+                    top = sel[order[-1]]
+                    tied = sel[(event_s[sel] == event_s[top])
+                               & (known_s[sel] == known_s[top])]
+                    if len(tied) > 1:
+                        tie_col = feat.tie_by or view.row_id
+                        if tie_col is None:
+                            raise KnownAtError(
+                                f"Ambiguous pit_last tie for feature {name!r} "
+                                f"at spine row {i}; supply tie_by or row_id"
+                            )
+                        tie_values = source[tie_col].to_numpy()[tied]
+                        top = tied[np.argmax(tie_values)]
+                    out[name].append(source[feat.column].to_numpy()[top])
+            else:
+                values = pd.to_numeric(
+                    source[feat.column].iloc[sel], errors="coerce"
+                ).to_numpy(dtype="float64")
+                out[name].append(_aggregate(values, feat.op, feat.na_rm))
+
+    result = PitResult(spine.copy())
+    for name in features:
+        result[name] = out[name]
+    result.audit = {
+        "source_rows": len(source),
+        "valid_source_rows": int(valid_source.sum()),
+        "invalid_source_rows": int((~valid_source).sum()),
+        "duplicate_source_rows": int(source.duplicated().sum()),
+        "preknown_source_rows": int((known_s < event_s).sum()),
+        "spine_rows": len(spine),
+        "invalid_spine_rows": int((~valid_spine).sum()),
+        "output_rows": len(result),
+        "unmatched_spine_rows": unmatched,
+        "candidate_pairs": candidate,
+        "excluded_not_known_pairs": not_known,
+        "excluded_future_event_pairs": future,
+        "features": stats,
+        "strict": strict,
+    }
+    result.plan = {
+        "view": view.name, "at": at, "by": by,
+        "features": list(features), "safety_lag_seconds": lag,
+    }
+    return result
