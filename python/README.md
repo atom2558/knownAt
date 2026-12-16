@@ -55,6 +55,12 @@ the result carries `.audit` diagnostics: candidate pairs, pairs excluded
 as not-yet-known, pairs excluded as future events, and per-feature
 eligible/empty counts.
 
+With timezone-aware timestamps, both clocks compare instants. A window
+of `"1 day"` covers exactly 86,400 seconds, excluding the lower boundary.
+For example, at 01:15 EST after the New York fall transition, the window
+starts at 02:15 EDT the previous day. The first 01:45 (EDT) has already
+passed, while the second 01:45 (EST) is still in the future.
+
 ## Licence
 
 MIT. Author: Umesh Tharuka Malaviarachchi
