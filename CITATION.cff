@@ -12,7 +12,7 @@ authors:
     given-names: "Umesh Tharuka"
     orcid: "https://orcid.org/0009-0005-6314-9528"
     affiliation: "Sri Lanka Institute of Information Technology (SLIIT)"
-version: "0.1.0"
+version: "0.2.0"
 date-released: "2026-11-06"
 doi: "10.5281/zenodo.24012991"
 url: "https://github.com/umeshtharukaofficial/knownAt"

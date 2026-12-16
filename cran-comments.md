@@ -1,20 +1,29 @@
 ## Release summary
 
-This is the first CRAN submission of knownAt, version 0.1.0.
+This is the first CRAN submission of knownAt, version 0.2.0. It builds
+historical machine-learning features using only facts that had occurred
+and were known at each prediction time (dual-clock point-in-time
+correctness), backed by a published temporal leakage study
+(doi:10.5281/zenodo.24012991).
 
 ## Test environments
 
-Development validation used an isolated R 4.3.0 WebAssembly runtime: the
-base-R integration checks passed, as did 35 test blocks and 134 expectations
-through a dependency-free compatibility harness. The conditional data.table
-test was skipped because data.table was unavailable there.
+GitHub Actions R-CMD-check, all passing:
 
-Before submission, add standard native-R environments and the result of
-`R CMD check --as-cran`; that command was not available in the build
-environment used for this draft.
+- macOS latest, R release
+- Windows latest, R release
+- Ubuntu latest, R devel
+- Ubuntu latest, R release
+- Ubuntu latest, R oldrel-1
+
+## R CMD check results
+
+No errors or warnings on the environments above.
 
 ## Notes
 
-The package performs no network access. Examples and tests use only synthetic
-data. Replace the placeholder maintainer identity in DESCRIPTION before a CRAN
-submission.
+The package performs no network access. Examples and tests use only
+synthetic data. Optional integrations (data.table duplicate audit,
+tidymodels recipes step) are in Suggests and are used only when
+installed. The python/ directory in the source repository is excluded
+from the package build via .Rbuildignore.
