@@ -127,3 +127,25 @@ def test_multiple_views():
     assert out["tx_total"].iloc[0] == 10.0
     assert out["tickets_n"].iloc[0] == 1
     assert set(out.audit["views"]) == {"tx", "tickets"}
+
+
+def test_duckdb_backend():
+    duckdb = pytest.importorskip("duckdb")
+    from knownat.duckdb_backend import pit_build_duckdb
+    con = duckdb.connect()
+    con.execute("CREATE TABLE events AS SELECT * FROM (VALUES "
+                "('A', TIMESTAMP '2026-01-01', TIMESTAMP '2026-01-01', 10.0),"
+                "('A', TIMESTAMP '2026-01-05', TIMESTAMP '2026-01-12', 50.0),"
+                "('A', TIMESTAMP '2026-01-03', TIMESTAMP '2026-01-03', 5.0)"
+                ") t(customer, occurred, loaded, amount)")
+    con.execute("CREATE TABLE spine AS SELECT * FROM (VALUES "
+                "('A', TIMESTAMP '2026-01-10')) t(customer, at_time)")
+    out = pit_build_duckdb(con, "spine", "events", key="customer",
+                           event_time="occurred", known_time="loaded",
+                           at="at_time",
+                           features={"total": pit_sum("amount"),
+                                     "n": pit_count(),
+                                     "last_amount": pit_last("amount")})
+    assert out["total"].iloc[0] == 15.0
+    assert out["n"].iloc[0] == 2
+    assert out["last_amount"].iloc[0] == 5.0
