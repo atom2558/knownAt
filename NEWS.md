@@ -5,6 +5,10 @@
   data with 1,000,000 events and 10,000 spine rows, `pit_build()` drops from
   about 47s to about 5s. Results are unchanged.
 * Adds `inst/benchmarks/benchmark-build.R` to reproduce the timings.
+* Adds `step_pit_features()`, a tidymodels recipes step that builds
+  dual-clock features inside prep/bake workflows, so training and test
+  data follow the same known-time rule. Requires the recipes package
+  (in Suggests).
 
 # knownAt 0.1.0
 

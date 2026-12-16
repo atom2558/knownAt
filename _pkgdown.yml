@@ -14,6 +14,9 @@ reference:
       - pit_min
       - pit_max
       - pit_last
+  - title: tidymodels
+    contents:
+      - step_pit_features
   - title: Diagnostics
     contents:
       - pit_audit
