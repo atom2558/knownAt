@@ -9,7 +9,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/umeshtharukaofficial/knownAt/blob/main/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/umeshtharukaofficial/knownAt/blob/v0.2.0/DESCRIPTION)
 
 Malaviarachchi U (2026). *knownAt: Point-in-Time Correct Feature
 Engineering*. R package version 0.2.0,
