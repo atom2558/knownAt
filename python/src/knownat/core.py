@@ -76,18 +76,24 @@ def pit_first(column: str, window: Any = None,
 @dataclass
 class PitView:
     data: pd.DataFrame
-    key: str
+    key: Any  # str or list[str] for composite entity keys
     event_time: str
     known_time: str
     row_id: Optional[str] = None
     name: str = "view"
 
 
-def pit_view(data: pd.DataFrame, key: str, event_time: str, known_time: str,
+def _key_list(key: Any) -> list:
+    return [key] if isinstance(key, str) else list(key)
+
+
+def pit_view(data: pd.DataFrame, key: Any, event_time: str, known_time: str,
              row_id: Optional[str] = None,
              name: Optional[str] = None) -> PitView:
-    for col, arg in [(key, "key"), (event_time, "event_time"),
-                     (known_time, "known_time")]:
+    for col in _key_list(key):
+        if col not in data.columns:
+            raise KnownAtError(f"`key` column {col!r} not found in data")
+    for col, arg in [(event_time, "event_time"), (known_time, "known_time")]:
         if col not in data.columns:
             raise KnownAtError(f"`{arg}` column {col!r} not found in data")
     if row_id is not None and row_id not in data.columns:
@@ -131,7 +137,7 @@ def _aggregate(values: np.ndarray, op: str, na_rm: bool) -> float:
     raise KnownAtError(f"Unknown aggregation {op!r}")
 
 
-def pit_build(spine: pd.DataFrame, view: PitView, at: str,
+def _pit_build_one(spine: pd.DataFrame, view: PitView, at: str,
               features: Mapping[str, PitFeature],
               by: Optional[str] = None,
               safety_lag: Any = 0,
@@ -139,9 +145,14 @@ def pit_build(spine: pd.DataFrame, view: PitView, at: str,
     if not features:
         raise KnownAtError("features must be a non-empty mapping")
     by = by or view.key
-    for col, arg in [(at, "at"), (by, "by")]:
+    by_cols = _key_list(by)
+    if len(by_cols) != len(_key_list(view.key)):
+        raise KnownAtError("`by` must have the same number of columns as the view key")
+    if at not in spine.columns:
+        raise KnownAtError(f"`at` column {at!r} not found in spine")
+    for col in by_cols:
         if col not in spine.columns:
-            raise KnownAtError(f"`{arg}` column {col!r} not found in spine")
+            raise KnownAtError(f"`by` column {col!r} not found in spine")
     clash = set(features) & set(spine.columns)
     if clash:
         raise KnownAtError(f"Feature names clash with spine columns: {clash}")
@@ -153,21 +164,21 @@ def pit_build(spine: pd.DataFrame, view: PitView, at: str,
     event_s = _to_seconds(source[view.event_time])
     known_s = _to_seconds(source[view.known_time])
     valid_source = (
-        source[view.key].notna().to_numpy()
+        source[_key_list(view.key)].notna().all(axis=1).to_numpy()
         & np.isfinite(event_s) & np.isfinite(known_s)
     )
     if strict and not valid_source.all():
         raise KnownAtError("Source has missing keys or clocks (strict=True)")
 
     groups: dict[Any, np.ndarray] = {}
-    keys = source[view.key].to_numpy()
+    keys = list(map(tuple, source[_key_list(view.key)].to_numpy()))
     for idx in np.flatnonzero(valid_source):
         groups.setdefault(keys[idx], []).append(idx)
     groups = {k: np.asarray(v) for k, v in groups.items()}
 
     at_s = _to_seconds(spine[at])
-    spine_keys = spine[by].to_numpy()
-    valid_spine = spine[by].notna().to_numpy() & np.isfinite(at_s)
+    spine_keys = list(map(tuple, spine[by_cols].to_numpy()))
+    valid_spine = spine[by_cols].notna().all(axis=1).to_numpy() & np.isfinite(at_s)
     if strict and not valid_spine.all():
         raise KnownAtError("Spine has missing keys or clocks (strict=True)")
 
@@ -254,4 +265,51 @@ def pit_build(spine: pd.DataFrame, view: PitView, at: str,
         "view": view.name, "at": at, "by": by,
         "features": list(features), "safety_lag_seconds": lag,
     }
+    return result
+
+
+def pit_build(spine: pd.DataFrame, view: Any, at: str,
+              features: Mapping[str, Any],
+              by: Any = None,
+              safety_lag: Any = 0,
+              strict: bool = True) -> PitResult:
+    """Build dual-clock features from one view or several views.
+
+    Single view: ``view`` is a PitView and ``features`` maps feature names
+    to PitFeature specs. ``by``/view keys may be a column name or a list of
+    column names for composite entity keys.
+
+    Multiple views: ``view`` is a mapping of view name to PitView and
+    ``features`` maps each view name to its own feature mapping. Output
+    columns are prefixed ``<view>_<feature>`` and the audit carries a
+    per-view breakdown under ``audit["views"]``. ``by`` may be a mapping of
+    view name to spine key column(s); otherwise each view key name is used.
+    """
+    if isinstance(view, PitView):
+        return _pit_build_one(spine, view, at, features, by=by,
+                              safety_lag=safety_lag, strict=strict)
+    if not isinstance(view, Mapping) or not view:
+        raise KnownAtError("view must be a PitView or a non-empty mapping of views")
+    unknown = set(features) - set(view)
+    if unknown:
+        raise KnownAtError(f"features given for unknown views: {sorted(unknown)}")
+    result = PitResult(spine.copy())
+    audits: dict[str, Any] = {}
+    plans: dict[str, Any] = {}
+    for view_name, one_view in view.items():
+        view_features = features.get(view_name)
+        if not view_features:
+            raise KnownAtError(f"No features given for view {view_name!r}")
+        view_by = by.get(view_name) if isinstance(by, Mapping) else by
+        prefixed = {f"{view_name}_{name}": feat
+                    for name, feat in view_features.items()}
+        built = _pit_build_one(result, one_view, at, prefixed, by=view_by,
+                               safety_lag=safety_lag, strict=strict)
+        result = built
+        audits[view_name] = built.audit
+        plans[view_name] = built.plan
+    result.audit = {"views": audits, "spine_rows": len(spine),
+                    "output_rows": len(result), "strict": strict}
+    result.plan = {"views": plans, "at": at, "safety_lag_seconds":
+                   _parse_window(safety_lag) if safety_lag else 0.0}
     return result
