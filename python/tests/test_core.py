@@ -149,3 +149,26 @@ def test_duckdb_backend():
     assert out["total"].iloc[0] == 15.0
     assert out["n"].iloc[0] == 2
     assert out["last_amount"].iloc[0] == 5.0
+
+
+def test_revisions_latest_known_version_wins():
+    events = pd.DataFrame({
+        "id": [1, 1, 1],
+        "row_id": ["r1", "r1", "r2"],
+        "event_time": pd.to_datetime(["2026-01-01"] * 3),
+        "known_time": pd.to_datetime(
+            ["2026-01-02", "2026-01-08", "2026-01-02"]),
+        "amount": [10.0, 99.0, 5.0],
+    })
+    spine = pd.DataFrame({
+        "id": [1, 1],
+        "at": pd.to_datetime(["2026-01-05", "2026-01-10"]),
+    })
+    view = pit_view(events, key="id", event_time="event_time",
+                    known_time="known_time", row_id="row_id",
+                    revisions=True)
+    out = pit_build(spine, view, at="at",
+                    features={"total": pit_sum("amount"),
+                              "n": pit_count()})
+    assert list(out["total"]) == [15.0, 104.0]
+    assert list(out["n"]) == [2, 2]

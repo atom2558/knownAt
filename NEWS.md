@@ -1,5 +1,8 @@
 # knownAt (development version)
 
+* Python: revisions support - `pit_view(..., revisions=True)` keeps only
+  the latest known version per `row_id` at each prediction time.
+  Python version 0.2.2.
 * Python: DuckDB backend `pit_build_duckdb()` computes dual-clock
   features in SQL over DuckDB tables. Python version 0.2.1.
 

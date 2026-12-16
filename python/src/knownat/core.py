@@ -81,6 +81,7 @@ class PitView:
     known_time: str
     row_id: Optional[str] = None
     name: str = "view"
+    revisions: bool = False
 
 
 def _key_list(key: Any) -> list:
@@ -89,7 +90,11 @@ def _key_list(key: Any) -> list:
 
 def pit_view(data: pd.DataFrame, key: Any, event_time: str, known_time: str,
              row_id: Optional[str] = None,
-             name: Optional[str] = None) -> PitView:
+             name: Optional[str] = None,
+             revisions: bool = False) -> PitView:
+    """Declare an event table. With ``revisions=True``, rows sharing a
+    ``row_id`` are versions of one fact; at each prediction time only the
+    latest version known by then contributes."""
     for col in _key_list(key):
         if col not in data.columns:
             raise KnownAtError(f"`key` column {col!r} not found in data")
@@ -98,8 +103,10 @@ def pit_view(data: pd.DataFrame, key: Any, event_time: str, known_time: str,
             raise KnownAtError(f"`{arg}` column {col!r} not found in data")
     if row_id is not None and row_id not in data.columns:
         raise KnownAtError(f"`row_id` column {row_id!r} not found in data")
+    if revisions and row_id is None:
+        raise KnownAtError("revisions=True requires row_id")
     return PitView(data.copy(), key, event_time, known_time, row_id,
-                   name or "view")
+                   name or "view", revisions)
 
 
 class PitResult(pd.DataFrame):
@@ -204,6 +211,18 @@ def _pit_build_one(spine: pd.DataFrame, view: PitView, at: str,
         event_ok = event_s[base] <= at_s[i]
         future += int((~event_ok).sum())
         base = base[event_ok]
+        if view.revisions and len(base):
+            row_ids = source[view.row_id].to_numpy()
+            latest: dict = {}
+            for idx in base:
+                rid = row_ids[idx]
+                if rid not in latest or known_s[idx] > known_s[latest[rid]]:
+                    latest[rid] = idx
+                elif known_s[idx] == known_s[latest[rid]]:
+                    raise KnownAtError(
+                        f"Ambiguous revision tie for row_id {rid!r} "
+                        f"at spine row {i}")
+            base = np.asarray(sorted(latest.values()))
 
         for name, feat in features.items():
             sel = base
