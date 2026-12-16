@@ -38,6 +38,11 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="knownat-development-version">knownAt (development version)<a class="anchor" aria-label="anchor" href="#knownat-development-version"></a></h2>
+<ul><li>Much faster builds on large inputs: key canonicalisation is vectorised and the duplicate-row audit uses data.table when it is installed. On simulated data with 1,000,000 events and 10,000 spine rows, <code><a href="../reference/pit_build.html">pit_build()</a></code> drops from about 47s to about 5s. Results are unchanged.</li>
+<li>Adds <code>inst/benchmarks/benchmark-build.R</code> to reproduce the timings.</li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="knownat-010">knownAt 0.1.0<a class="anchor" aria-label="anchor" href="#knownat-010"></a></h2>
 <ul><li>Adds point-in-time feature construction for one entity key and one in-memory event view.</li>
 <li>Supports <code>sum</code>, <code>mean</code>, <code>count</code>, <code>min</code>, <code>max</code>, and deterministic <code>last</code> features over fixed-duration lookback windows.</li>
@@ -47,7 +52,8 @@
 <li>Rejects ambiguous duplicate names and unsupported matrix, array, list, and raw feature columns.</li>
 <li>Removes build provenance when a result is subset, preventing stale audit metadata from following a transformed result.</li>
 </ul></div>
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

@@ -1,5 +1,14 @@
 # Changelog
 
+## knownAt (development version)
+
+- Much faster builds on large inputs: key canonicalisation is vectorised
+  and the duplicate-row audit uses data.table when it is installed. On
+  simulated data with 1,000,000 events and 10,000 spine rows,
+  [`pit_build()`](https://umeshtharukaofficial.github.io/knownAt/reference/pit_build.md)
+  drops from about 47s to about 5s. Results are unchanged.
+- Adds `inst/benchmarks/benchmark-build.R` to reproduce the timings.
+
 ## knownAt 0.1.0
 
 - Adds point-in-time feature construction for one entity key and one
