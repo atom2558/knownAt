@@ -38,6 +38,10 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="knownat-development-version">knownAt (development version)<a class="anchor" aria-label="anchor" href="#knownat-development-version"></a></h2>
+<ul><li>Python: composite entity keys (<code>key=[...]</code>) and multiple views in one <code><a href="../reference/pit_build.html">pit_build()</a></code> call, with per-view audit. Python version 0.2.0.</li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.0" id="knownat-020">knownAt 0.2.0<a class="anchor" aria-label="anchor" href="#knownat-020"></a></h2>
 <ul><li>Adds <code>pit_first(column, window, na_rm, tie_by)</code> for earliest known value features with deterministic tie-breaking matching <code><a href="../reference/pit_features.html">pit_last()</a></code>.</li>
 <li>Much faster builds on large inputs: key canonicalisation is vectorised and the duplicate-row audit uses data.table when it is installed. On simulated data with 1,000,000 events and 10,000 spine rows, <code><a href="../reference/pit_build.html">pit_build()</a></code> drops from about 47s to about 5s. Results are unchanged.</li>
