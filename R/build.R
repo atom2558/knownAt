@@ -84,11 +84,10 @@ validate_feature_specs <- function(features, view, spine_names) {
 
 validate_view_rows <- function(view, strict) {
   data <- view$data
-  key <- data[[view$key]]
   event <- data[[view$event_time]]
   known <- data[[view$known_time]]
 
-  key_valid <- valid_key_values(key)
+  key_valid <- valid_key_frame(data, view$key)
   event_valid <- check_finite_time(event)
   known_valid <- check_finite_time(known)
   valid <- key_valid & event_valid & known_valid
@@ -116,7 +115,7 @@ validate_view_rows <- function(view, strict) {
       knownat_abort("`row_id` contains missing values.")
     }
     row_key <- canonical_key(row_id)
-    entity_key <- canonical_key(valid_data[[view$key]])
+    entity_key <- canonical_composite_key(valid_data, view$key)
     combined <- paste0(
       nchar(entity_key, type = "bytes"), ":", entity_key,
       nchar(row_key, type = "bytes"), ":", row_key
@@ -149,9 +148,8 @@ validate_view_rows <- function(view, strict) {
 }
 
 validate_spine_rows <- function(spine, at_name, by_name, strict) {
-  key <- spine[[by_name]]
   at <- spine[[at_name]]
-  key_valid <- valid_key_values(key)
+  key_valid <- valid_key_frame(spine, by_name)
   at_valid <- check_finite_time(at)
   valid <- key_valid & at_valid
   invalid_count <- sum(!valid)
@@ -316,13 +314,16 @@ new_build_plan <- function(view, at_name, by_name, features,
 #' the feature's optional `(at - window, at]` interval.
 #'
 #' @param spine A data frame with one row per historical prediction or label.
-#' @param view A [pit_view()] object.
+#' @param view A [pit_view()] object, or a named list of views. With
+#'   multiple views, `features` is a named list of feature lists (one per
+#'   view) and output columns are prefixed `<view>_<feature>`.
 #' @param at Bare prediction-time column name in `spine`, or one string.
 #' @param features A named list of specifications created by `pit_sum()`,
 #'   `pit_mean()`, `pit_count()`, `pit_min()`, `pit_max()`, `pit_first()`, or
 #'   `pit_last()`.
-#' @param by Bare entity-key column in `spine`, or one string. Defaults to the
-#'   view's key column name.
+#' @param by Bare entity-key column(s) in `spine`, `c(...)` for composite
+#'   keys, or string(s). Defaults to the view's key column name(s). With
+#'   multiple views, a named list of per-view `by` values.
 #' @param safety_lag Non-negative fixed duration subtracted from each prediction
 #'   time before applying the known-time cutoff.
 #' @param strict If `TRUE`, fail on missing/non-finite keys or clocks. If
@@ -333,6 +334,69 @@ new_build_plan <- function(view, at_name, by_name, features,
 #' @export
 pit_build <- function(spine, view, at, features, by = NULL, safety_lag = 0,
                       strict = TRUE) {
+  if (inherits(view, "pit_view")) {
+    at_name <- resolve_data_column(substitute(at), as.data.frame(spine),
+                                   "at", parent.frame())
+    if (is.null(substitute(by))) {
+      return(pit_build_one(spine, view, at_name, features,
+                           safety_lag = safety_lag, strict = strict))
+    }
+    by_names <- resolve_key_columns(substitute(by), as.data.frame(spine),
+                                    "by", parent.frame())
+    return(pit_build_one(spine, view, at_name, features, by = by_names,
+                         safety_lag = safety_lag, strict = strict))
+  }
+  if (!is.list(view) || !length(view) || is.null(names(view)) ||
+      any(!nzchar(names(view))) ||
+      !all(vapply(view, inherits, logical(1), "pit_view"))) {
+    knownat_abort("`view` must be created by `pit_view()` or a named list of views.")
+  }
+  assert_data_frame(spine, "spine")
+  env <- parent.frame()
+  at_name <- resolve_data_column(substitute(at), as.data.frame(spine), "at", env)
+  unknown <- setdiff(names(features), names(view))
+  if (length(unknown)) {
+    knownat_abort(sprintf("Features given for unknown view(s): %s.",
+                          paste(unknown, collapse = ", ")))
+  }
+  result <- spine
+  audits <- list()
+  plans <- list()
+  for (view_name in names(view)) {
+    view_features <- features[[view_name]]
+    if (!length(view_features)) {
+      knownat_abort(sprintf("No features given for view `%s`.", view_name))
+    }
+    prefixed <- view_features
+    names(prefixed) <- paste0(view_name, "_", names(view_features))
+    view_by <- if (is.list(by)) by[[view_name]] else by
+    if (is.null(view_by)) {
+      result <- pit_build_one(result, view[[view_name]], at_name, prefixed,
+                              safety_lag = safety_lag, strict = strict)
+    } else {
+      result <- pit_build_one(result, view[[view_name]], at_name, prefixed,
+                              by = view_by, safety_lag = safety_lag,
+                              strict = strict)
+    }
+    audits[[view_name]] <- attr(result, "knownat_audit", exact = TRUE)
+    plans[[view_name]] <- attr(result, "knownat_plan", exact = TRUE)
+  }
+  attr(result, "knownat_audit") <- structure(
+    list(views = audits, spine_rows = nrow(spine),
+         output_rows = nrow(result), strict = strict),
+    class = "pit_audit"
+  )
+  attr(result, "knownat_plan") <- structure(
+    list(views = plans, prediction_time = at_name,
+         safety_lag_seconds = parse_duration_seconds(
+           safety_lag, arg = "safety_lag", allow_zero = TRUE)),
+    class = "pit_plan"
+  )
+  result
+}
+
+pit_build_one <- function(spine, view, at, features, by = NULL,
+                          safety_lag = 0, strict = TRUE) {
   assert_data_frame(spine, "spine")
   if (!inherits(view, "pit_view")) {
     knownat_abort("`view` must be created by `pit_view()`.")
@@ -345,26 +409,32 @@ pit_build <- function(spine, view, at, features, by = NULL, safety_lag = 0,
 
   by_expr <- substitute(by)
   if (is.null(by_expr)) {
-    if (!(view$key %in% names(spine_copy))) {
+    if (!all(view$key %in% names(spine_copy))) {
       knownat_abort(
-        sprintf("Spine key `%s` was not found; supply `by`.", view$key),
+        sprintf("Spine key `%s` was not found; supply `by`.",
+                paste(view$key, collapse = ", ")),
         class = "knownat_name_error"
       )
     }
     by_name <- view$key
   } else {
-    by_name <- resolve_data_column(by_expr, spine_copy, "by", env)
+    by_name <- resolve_key_columns(by_expr, spine_copy, "by", env)
   }
-  if (identical(at_name, by_name)) {
+  if (at_name %in% by_name) {
     knownat_abort("`at` and `by` must select different spine columns.")
+  }
+  if (length(by_name) != length(view$key)) {
+    knownat_abort("`by` must have the same number of columns as the view key.")
   }
 
   assert_vector_column(
     spine_copy[[at_name]], sprintf("`at` column `%s`", at_name), nrow(spine_copy)
   )
-  assert_vector_column(
-    spine_copy[[by_name]], sprintf("`by` column `%s`", by_name), nrow(spine_copy)
-  )
+  for (col in by_name) {
+    assert_vector_column(
+      spine_copy[[col]], sprintf("`by` column `%s`", col), nrow(spine_copy)
+    )
+  }
 
   at_kind <- time_kind(spine_copy[[at_name]])
   if (is.null(at_kind) || !identical(at_kind, view$time_kind)) {
@@ -373,14 +443,18 @@ pit_build <- function(spine, view, at, features, by = NULL, safety_lag = 0,
       class = "knownat_time_error"
     )
   }
-  source_key_kind <- key_kind(view$data[[view$key]])
-  spine_key_kind <- key_kind(spine_copy[[by_name]])
-  if (is.null(spine_key_kind) || !identical(source_key_kind, spine_key_kind)) {
+  source_key_kind <- vapply(view$key, function(col) {
+    key_kind(view$data[[col]]) %||% ""
+  }, character(1))
+  spine_key_kind <- vapply(by_name, function(col) {
+    key_kind(spine_copy[[col]]) %||% ""
+  }, character(1))
+  if (!identical(unname(source_key_kind), unname(spine_key_kind))) {
     knownat_abort(
       sprintf(
         "Spine key `%s` and source key `%s` have incompatible types.",
-        by_name,
-        view$key
+        paste(by_name, collapse = ", "),
+        paste(view$key, collapse = ", ")
       )
     )
   }
@@ -410,8 +484,8 @@ pit_build <- function(spine, view, at, features, by = NULL, safety_lag = 0,
   spine_validation <- validate_spine_rows(spine_copy, at_name, by_name, strict)
 
   source <- build_view$data
-  source_key <- canonical_key(source[[build_view$key]])
-  spine_key <- canonical_key(spine_copy[[by_name]])
+  source_key <- canonical_composite_key(source, build_view$key)
+  spine_key <- canonical_composite_key(spine_copy, by_name)
   groups <- split(seq_len(nrow(source)), source_key, drop = TRUE)
   event_seconds <- time_to_seconds(source[[build_view$event_time]])
   known_seconds <- time_to_seconds(source[[build_view$known_time]])
@@ -571,8 +645,15 @@ pit_explain <- function(x) {
 #' @export
 print.pit_plan <- function(x, ...) {
   cat("<pit_plan> point-in-time feature build\n")
+  if (!is.null(x$views)) {
+    for (view_name in names(x$views)) {
+      cat(sprintf("  view `%s`:\n", view_name))
+      print(x$views[[view_name]])
+    }
+    return(invisible(x))
+  }
   cat(sprintf("  view:          %s (%s source row(s))\n", x$view, x$source_rows))
-  cat(sprintf("  key:           %s -> %s\n", x$source_key, x$spine_key))
+  cat(sprintf("  key:           %s -> %s\n", paste(x$source_key, collapse = ", "), paste(x$spine_key, collapse = ", ")))
   cat(sprintf("  clocks:        %s, %s -> %s\n", x$event_time, x$known_time, x$prediction_time))
   cat(sprintf("  safety lag:    %s\n", format_duration_seconds(x$safety_lag_seconds)))
   cat(sprintf("  window rule:   %s\n", x$interval))
