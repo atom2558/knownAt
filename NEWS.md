@@ -1,5 +1,6 @@
 # knownAt (development version)
 
+* Edge-case and DST tests (closes #6, #7, #8).
 * Finance and healthcare vignettes; pit_audit examples
   (closes #3, #4, #5).
 * Hex logo (closes #10).
