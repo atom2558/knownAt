@@ -1,4 +1,4 @@
-# knownAt
+# knownAt <img src="man/figures/logo.png" align="right" height="120" alt="knownAt logo" />
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24012991.svg)](https://doi.org/10.5281/zenodo.24012991)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
