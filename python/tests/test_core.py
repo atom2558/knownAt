@@ -49,6 +49,32 @@ def test_window_and_last():
     assert res["last_amt"].iloc[1] == 30.0
 
 
+def test_fall_back_uses_elapsed_time_for_both_clocks_and_window():
+    def local(*times):
+        return pd.to_datetime(list(times), utc=True).tz_convert("America/New_York")
+
+    # At 01:15 EST, 01:45 EDT has already happened, but 01:45 EST has not.
+    spine = pd.DataFrame({"id": [1], "at": local("2026-11-01 06:15")})
+    boundary, inside, earlier, later = local(
+        "2026-10-31 06:15", "2026-10-31 06:16",
+        "2026-11-01 05:45", "2026-11-01 06:45")
+    events = pd.DataFrame({
+        "id": [1] * 5,
+        "event": [boundary, inside, earlier, earlier, later],
+        "known": [boundary, inside, earlier, later, earlier],
+        "value": [1, 2, 4, 8, 16],
+    })
+    view = pit_view(events, key="id", event_time="event", known_time="known")
+    res = pit_build(spine, view, at="at", features={
+        "total": pit_sum("value", window="1 day"),
+        "all_time": pit_sum("value"),
+    })
+    assert res["total"].tolist() == [6]
+    assert res["all_time"].tolist() == [7]
+    assert res.audit["excluded_not_known_pairs"] == 1
+    assert res.audit["excluded_future_event_pairs"] == 1
+
+
 def test_safety_lag():
     view, spine = make()
     res = pit_build(spine, view, at="at", safety_lag="10 days",
