@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "knownat"
-version = "0.2.7"
+version = "0.2.8"
 description = "Dual-clock point-in-time feature engineering for pandas - leakage-resistant historical features"
 readme = "README.md"
 license = { text = "MIT" }
@@ -20,7 +20,8 @@ dependencies = ["numpy>=1.24", "pandas>=2.0"]
 
 [project.optional-dependencies]
 duckdb = ["duckdb>=0.10"]
-dev = ["pytest>=8", "duckdb>=0.10"]
+polars = ["polars>=0.20"]
+dev = ["pytest>=8", "duckdb>=0.10", "polars>=0.20"]
 
 [project.urls]
 Homepage = "https://github.com/umeshtharukaofficial/knownAt/tree/main/python"

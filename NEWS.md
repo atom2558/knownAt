@@ -1,5 +1,6 @@
 # knownAt (development version)
 
+* Python Polars backend. Python 0.2.8.
 * Plot method for `pit_audit` (closes #17).
 * Python finance example (closes #34).
 * Python edge/DST tests, py.typed, benchmark script

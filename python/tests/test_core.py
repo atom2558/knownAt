@@ -300,3 +300,19 @@ def test_python_edge_and_dst():
                                      known_time="known_time"),
                     at="at", features={"total": pit_sum("amount")})
     assert out["total"].iloc[0] == 10.0
+
+
+def test_polars_backend():
+    pl = pytest.importorskip("polars")
+    from knownat.polars_backend import pit_build_polars
+    events = pl.DataFrame({
+        "id": [1, 1],
+        "event_time": [pd.Timestamp("2026-01-01"), pd.Timestamp("2026-01-05")],
+        "known_time": [pd.Timestamp("2026-01-02"), pd.Timestamp("2026-01-12")],
+        "amount": [10.0, 50.0],
+    })
+    spine = pl.DataFrame({"id": [1], "at": [pd.Timestamp("2026-01-10")]})
+    out = pit_build_polars(spine, events, key="id", event_time="event_time",
+                           known_time="known_time", at="at",
+                           features={"total": pit_sum("amount")})
+    assert out["total"][0] == 10.0
