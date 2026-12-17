@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "knownat"
-version = "0.2.9"
+version = "0.3.0"
 description = "Dual-clock point-in-time feature engineering for pandas - leakage-resistant historical features"
 readme = "README.md"
 license = { text = "MIT" }
@@ -17,6 +17,9 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = ["numpy>=1.24", "pandas>=2.0"]
+
+[project.scripts]
+knownat = "knownat.cli:main"
 
 [project.optional-dependencies]
 duckdb = ["duckdb>=0.10"]

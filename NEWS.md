@@ -1,5 +1,6 @@
 # knownAt (development version)
 
+* Python CLI + leakage scanner `knownat scan`. Python 0.3.0.
 * Python streaming ingestion `FactStream`. Python 0.2.9.
 * Python Polars backend. Python 0.2.8.
 * Plot method for `pit_audit` (closes #17).

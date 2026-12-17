@@ -355,3 +355,14 @@ def test_fact_stream_stamps_known_time():
     frame = stream.to_frame()
     assert len(stream) == 2
     assert frame["known_time"].notna().all()
+
+
+def test_scan_leakage():
+    from knownat.cli import scan_leakage
+    events = pd.DataFrame({
+        "event_time": ["2026-01-01", "2026-01-05"],
+        "known_time": ["2026-01-02", "2026-01-12"],
+    })
+    result = scan_leakage(events, "event_time", "known_time", "2026-01-10")
+    assert result["leaked_rows"] == 1
+    assert result["dual_clock"] == 1
