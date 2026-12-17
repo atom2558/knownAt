@@ -1,5 +1,6 @@
 # knownAt (development version)
 
+* Python data quality checks (closes #67). Python 0.3.1.
 * Real-data replication on UCI Online Retail (research/).
 
 # knownAt 0.3.0

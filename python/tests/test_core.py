@@ -366,3 +366,14 @@ def test_scan_leakage():
     result = scan_leakage(events, "event_time", "known_time", "2026-01-10")
     assert result["leaked_rows"] == 1
     assert result["dual_clock"] == 1
+
+
+def test_data_quality():
+    from knownat.quality import data_quality
+    events = pd.DataFrame({
+        "event_time": ["2026-01-01", "2026-01-05"],
+        "known_time": ["2026-01-02", "2026-01-03"],
+    })
+    result = data_quality(events, "event_time", "known_time")
+    assert result["known_before_event"] == 1
+    assert result["rows"] == 2
