@@ -279,3 +279,24 @@ def test_audit_report_html():
                     features={"total": pit_sum("amount")})
     page = audit_report_html(out)
     assert "<html" in page and "knownAt audit" in page
+
+
+def test_python_edge_and_dst():
+    view, spine = make()
+    empty = pit_build(spine.iloc[0:0], view, at="at",
+                      features={"total": pit_sum("amount")})
+    assert len(empty) == 0
+    events = pd.DataFrame({
+        "id": [1, 1],
+        "event_time": pd.to_datetime(
+            ["2026-03-07 12:00", "2026-03-09 12:00"]).tz_localize("America/New_York"),
+        "known_time": pd.to_datetime(
+            ["2026-03-07 13:00", "2026-03-20 12:00"]).tz_localize("America/New_York"),
+        "amount": [10.0, 50.0],
+    })
+    spine2 = pd.DataFrame({"id": [1], "at": pd.to_datetime(
+        ["2026-03-10 12:00"]).tz_localize("America/New_York")})
+    out = pit_build(spine2, pit_view(events, key="id", event_time="event_time",
+                                     known_time="known_time"),
+                    at="at", features={"total": pit_sum("amount")})
+    assert out["total"].iloc[0] == 10.0
