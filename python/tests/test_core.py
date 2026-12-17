@@ -248,3 +248,25 @@ def test_calendar_window():
     out2 = pit_build(spine2, view, at="at", features={
         "cal": pit_sum("amount", window="1 calendar month")})
     assert out2["cal"].iloc[0] == 0.0
+
+
+def test_median_sd_distinct_recency():
+    from knownat import pit_distinct, pit_median, pit_recency, pit_sd
+    events = pd.DataFrame({
+        "id": [1, 1, 1], "channel": ["a", "b", "a"],
+        "event_time": pd.to_datetime(
+            ["2026-01-01", "2026-01-03", "2026-01-05"]),
+        "known_time": pd.to_datetime(
+            ["2026-01-01", "2026-01-03", "2026-01-12"]),
+        "amount": [10.0, 20.0, 30.0],
+    })
+    spine = pd.DataFrame({"id": [1],
+                          "at": pd.to_datetime(["2026-01-10"])})
+    view = pit_view(events, key="id", event_time="event_time",
+                    known_time="known_time")
+    out = pit_build(spine, view, at="at", features={
+        "med": pit_median("amount"), "s": pit_sd("amount"),
+        "d": pit_distinct("channel"), "r": pit_recency()})
+    assert out["med"].iloc[0] == 15.0
+    assert out["d"].iloc[0] == 2
+    assert out["r"].iloc[0] == 7.0

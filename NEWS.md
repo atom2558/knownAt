@@ -1,5 +1,7 @@
 # knownAt (development version)
 
+* Python: `pit_median`, `pit_sd`, `pit_distinct`, `pit_recency`
+  (closes #28, #29, #30, #31). Python version 0.2.5.
 * New feature specs `pit_median()`, `pit_sd()`, `pit_distinct()`,
   `pit_recency()` (closes #11, #12, #14, #15).
 * Example dataset `late_arriving` (closes #16).

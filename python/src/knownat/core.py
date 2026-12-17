@@ -85,6 +85,22 @@ def pit_max(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
     return _feature("max", column, window, na_rm)
 
 
+def pit_median(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
+    return _feature("median", column, window, na_rm)
+
+
+def pit_sd(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
+    return _feature("sd", column, window, na_rm)
+
+
+def pit_distinct(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
+    return _feature("distinct", column, window, na_rm)
+
+
+def pit_recency(window: Any = None) -> PitFeature:
+    return _feature("recency", None, window)
+
+
 def pit_last(column: str, window: Any = None,
              tie_by: Optional[str] = None) -> PitFeature:
     return _feature("last", column, window, True, tie_by)
@@ -163,6 +179,10 @@ def _aggregate(values: np.ndarray, op: str, na_rm: bool) -> float:
         return float(clean.min())
     if op == "max":
         return float(clean.max())
+    if op == "median":
+        return float(np.median(clean))
+    if op == "sd":
+        return float(clean.std(ddof=1)) if len(clean) > 1 else np.nan
     raise KnownAtError(f"Unknown aggregation {op!r}")
 
 
@@ -259,6 +279,15 @@ def _pit_build_one(spine: pd.DataFrame, view: PitView, at: str,
                 stats[name]["empty"] += 1
             if feat.op == "count":
                 out[name].append(len(sel))
+            elif feat.op == "distinct":
+                vals = source[feat.column].to_numpy()[sel]
+                if feat.na_rm:
+                    vals = vals[~pd.isna(vals)]
+                out[name].append(len(set(vals.tolist())))
+            elif feat.op == "recency":
+                out[name].append(
+                    (at_s[i] - event_s[sel].max()) / 86400.0
+                    if len(sel) else np.nan)
             elif feat.op in ("first", "last"):
                 if len(sel) == 0:
                     out[name].append(np.nan)
