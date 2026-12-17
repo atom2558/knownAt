@@ -71,3 +71,24 @@ out = pit_build(spine, {"tx": tx_view, "tickets": ticket_view}, at="at",
                           "tickets": {"n": pit_count()}})
 # columns: tx_total, tickets_n; audit under out.audit["views"]
 ```
+
+## Finance example: late-arriving transactions
+
+```python
+import pandas as pd
+from knownat import pit_view, pit_build, pit_sum, pit_count
+
+tx = pd.DataFrame({
+    "customer": [1, 1],
+    "occurred": pd.to_datetime(["2026-01-01", "2026-01-05"]),
+    "loaded": pd.to_datetime(["2026-01-02", "2026-01-12"]),
+    "amount": [10.0, 50.0],
+})
+spine = pd.DataFrame({"customer": [1],
+                      "at": pd.to_datetime(["2026-01-10"])})
+view = pit_view(tx, key="customer", event_time="occurred",
+                known_time="loaded")
+out = pit_build(spine, view, at="at",
+                features={"total": pit_sum("amount"), "n": pit_count()})
+# total is 10.0, not 60.0: the late-arriving 50 was not known on Jan 10.
+```

@@ -1,5 +1,6 @@
 # knownAt (development version)
 
+* Python finance example (closes #34).
 * Python edge/DST tests, py.typed, benchmark script
   (closes #18, #32, #33, #35). Python 0.2.7.
 * Edge-case and DST tests (closes #6, #7, #8).
