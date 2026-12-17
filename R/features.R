@@ -159,3 +159,35 @@ print.pit_feature <- function(x, ...) {
   invisible(x)
 }
 
+
+#' Define a historical median feature
+#' @inheritParams pit_sum
+#' @return A feature specification for [pit_build()].
+#' @export
+pit_median <- function(column, window = NULL, na_rm = TRUE) {
+  new_pit_feature("median", capture_feature_column(substitute(column), "column"), window, na_rm)
+}
+
+#' Define a historical standard deviation feature
+#' @inheritParams pit_sum
+#' @return A feature specification for [pit_build()].
+#' @export
+pit_sd <- function(column, window = NULL, na_rm = TRUE) {
+  new_pit_feature("sd", capture_feature_column(substitute(column), "column"), window, na_rm)
+}
+
+#' Define a historical distinct-count feature
+#' @inheritParams pit_sum
+#' @return A feature specification for [pit_build()].
+#' @export
+pit_distinct <- function(column, window = NULL, na_rm = TRUE) {
+  new_pit_feature("distinct", capture_feature_column(substitute(column), "column"), window, na_rm)
+}
+
+#' Define a recency feature (days since last eligible event)
+#' @param window Optional fixed lookback duration.
+#' @return A feature specification for [pit_build()].
+#' @export
+pit_recency <- function(window = NULL) {
+  new_pit_feature("recency", window = window)
+}

@@ -175,6 +175,10 @@ empty_feature_vector <- function(feature, source, n) {
     count = integer(n),
     sum = numeric(n),
     mean = rep(NA_real_, n),
+    median = rep(NA_real_, n),
+    sd = rep(NA_real_, n),
+    distinct = integer(n),
+    recency = rep(NA_real_, n),
     min = rep(NA_real_, n),
     max = rep(NA_real_, n),
     first = typed_missing(source[[feature$column]], n),
@@ -202,6 +206,8 @@ aggregate_numeric_feature <- function(values, op, na_rm) {
     mean = mean(values),
     min = min(values),
     max = max(values),
+    median = stats::median(values),
+    sd = if (length(values) < 2L) NA_real_ else stats::sd(values),
     knownat_abort(sprintf("Unknown numeric feature operation `%s`.", op))
   )
 }
@@ -562,7 +568,13 @@ pit_build_one <- function(spine, view, at, features, by = NULL,
 
       if (identical(feature$op, "count")) {
         feature_output[[j]][[i]] <- length(indices)
-      } else if (feature$op %in% c("sum", "mean", "min", "max")) {
+      } else if (identical(feature$op, "distinct")) {
+        vals <- source[[feature$column]][indices]
+        if (feature$na_rm) vals <- vals[!is.na(vals)]
+        feature_output[[j]][[i]] <- length(unique(vals))
+      } else if (identical(feature$op, "recency")) {
+        feature_output[[j]][[i]] <- (at_seconds[[i]] - max(event_seconds[indices])) / 86400
+      } else if (feature$op %in% c("sum", "mean", "min", "max", "median", "sd")) {
         feature_output[[j]][[i]] <- aggregate_numeric_feature(
           source[[feature$column]][indices],
           feature$op,

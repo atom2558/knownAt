@@ -16,6 +16,10 @@ reference:
       - pit_max
       - pit_first
       - pit_last
+      - pit_median
+      - pit_sd
+      - pit_distinct
+      - pit_recency
   - title: tidymodels
     contents:
       - step_pit_features

@@ -1,5 +1,7 @@
 # knownAt (development version)
 
+* New feature specs `pit_median()`, `pit_sd()`, `pit_distinct()`,
+  `pit_recency()` (closes #11, #12, #14, #15).
 * Example dataset `late_arriving` (closes #16).
 * R: online `pit_predict_one()`, matching Python.
 * R: revisions support in `pit_view(revisions = TRUE)`, matching Python.
