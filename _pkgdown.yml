@@ -27,6 +27,7 @@ reference:
     contents:
       - pit_audit
       - pit_explain
+      - plot.pit_audit
   - title: Data
     contents:
       - late_arriving

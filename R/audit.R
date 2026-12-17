@@ -231,3 +231,17 @@ print.pit_audit <- function(x, ...) {
   }
   invisible(x)
 }
+
+#' Plot method for pit_audit results
+#' @param x A `pit_audit` object.
+#' @param ... Passed to [graphics::barplot()].
+#' @return Invisibly, the check table.
+#' @export
+plot.pit_audit <- function(x, ...) {
+  checks <- x$checks
+  counts <- checks$violations
+  names(counts) <- checks$check
+  graphics::barplot(counts, las = 2, main = "knownAt audit checks",
+                    ylab = "count", ...)
+  invisible(checks)
+}

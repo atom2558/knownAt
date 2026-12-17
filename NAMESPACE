@@ -1,3 +1,4 @@
+S3method(plot,pit_audit)
 S3method(print,pit_audit)
 S3method(print,pit_feature)
 S3method(print,pit_plan)

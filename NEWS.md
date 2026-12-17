@@ -1,5 +1,6 @@
 # knownAt (development version)
 
+* Plot method for `pit_audit` (closes #17).
 * Python finance example (closes #34).
 * Python edge/DST tests, py.typed, benchmark script
   (closes #18, #32, #33, #35). Python 0.2.7.
