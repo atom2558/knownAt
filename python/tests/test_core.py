@@ -270,3 +270,12 @@ def test_median_sd_distinct_recency():
     assert out["med"].iloc[0] == 15.0
     assert out["d"].iloc[0] == 2
     assert out["r"].iloc[0] == 7.0
+
+
+def test_audit_report_html():
+    from knownat.report import audit_report_html
+    view, spine = make()
+    out = pit_build(spine, view, at="at",
+                    features={"total": pit_sum("amount")})
+    page = audit_report_html(out)
+    assert "<html" in page and "knownAt audit" in page

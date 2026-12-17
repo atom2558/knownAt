@@ -1,5 +1,6 @@
 # knownAt (development version)
 
+* Python: HTML audit report `audit_report_html()`. Python 0.2.6.
 * Python: `pit_median`, `pit_sd`, `pit_distinct`, `pit_recency`
   (closes #28, #29, #30, #31). Python version 0.2.5.
 * New feature specs `pit_median()`, `pit_sd()`, `pit_distinct()`,
