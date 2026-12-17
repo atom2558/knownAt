@@ -1,9 +1,46 @@
 # knownAt (development version)
 
 * Python: document and test empty spines and feature defaults when no events qualify.
+* Python data quality checks (closes #67). Python 0.3.1.
+* Real-data replication on UCI Online Retail (research/).
 
+# knownAt 0.3.0
+
+* Python CLI + leakage scanner `knownat scan`. Python 0.3.0.
+* Python streaming ingestion `FactStream`. Python 0.2.9.
+* Python Polars backend. Python 0.2.8.
+* Plot method for `pit_audit` (closes #17).
+* Python finance example (closes #34).
+* Python edge/DST tests, py.typed, benchmark script
+  (closes #18, #32, #33, #35). Python 0.2.7.
+* Edge-case and DST tests (closes #6, #7, #8).
+* Finance and healthcare vignettes; pit_audit examples
+  (closes #3, #4, #5).
+* Hex logo (closes #10).
+* Python: HTML audit report `audit_report_html()`. Python 0.2.6.
+* Python: `pit_median`, `pit_sd`, `pit_distinct`, `pit_recency`
+  (closes #28, #29, #30, #31). Python version 0.2.5.
+* New feature specs `pit_median()`, `pit_sd()`, `pit_distinct()`,
+  `pit_recency()` (closes #11, #12, #14, #15).
+* Example dataset `late_arriving` (closes #16).
+* R: online `pit_predict_one()`, matching Python.
+* R: revisions support in `pit_view(revisions = TRUE)`, matching Python.
+* Python: calendar windows, e.g. window='1 calendar month'.
+  Python version 0.2.4.
+* Python: online single-row API `pit_predict_one()`. Python version 0.2.3.
+* Python: revisions support - `pit_view(..., revisions=True)` keeps only
+  the latest known version per `row_id` at each prediction time.
+  Python version 0.2.2.
+* Python: DuckDB backend `pit_build_duckdb()` computes dual-clock
+  features in SQL over DuckDB tables. Python version 0.2.1.
+
+# knownAt 0.2.1
+
+* R: composite entity keys (`key = c(a, b)`) and multiple views in one
+  `pit_build()` call, with per-view audit.
 * Python: composite entity keys (`key=[...]`) and multiple views in one
   `pit_build()` call, with per-view audit. Python version 0.2.0.
+* Python: test fixed-duration windows during the repeated daylight saving hour.
 
 # knownAt 0.2.0
 

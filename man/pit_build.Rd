@@ -14,10 +14,10 @@ pit_build(
 }
 \arguments{
   \item{spine}{A data frame with one row per historical prediction or label.}
-  \item{view}{A \code{pit_view()} object.}
+  \item{view}{A \code{pit_view()} object or a named list of views. With multiple views, \code{features} is a named list of feature lists and output columns are prefixed.}
   \item{at}{Bare prediction-time column in \code{spine}, or one string.}
   \item{features}{A named list of \code{pit_*()} feature specifications.}
-  \item{by}{Bare entity-key column in \code{spine}, or one string. Defaults to the source key name.}
+  \item{by}{Bare entity-key column(s) in \code{spine}, \code{c(...)} for composite keys, or string(s). Defaults to the source key name(s).}
   \item{safety_lag}{A non-negative fixed duration subtracted before applying the known-time cutoff.}
   \item{strict}{If \code{TRUE}, fail on missing or non-finite keys and clocks. If \code{FALSE}, exclude invalid source rows and give invalid spine rows empty features.}
 }

@@ -125,8 +125,7 @@ pit_audit.pit_result <- function(x, ...) {
 #' @export
 pit_audit.pit_view <- function(x, ...) {
   data <- x$data
-  key <- data[[x$key]]
-  key_valid <- valid_key_values(key)
+  key_valid <- valid_key_frame(data, x$key)
   event_valid <- check_finite_time(data[[x$event_time]])
   known_valid <- check_finite_time(data[[x$known_time]])
   invalid <- sum(!(key_valid & event_valid & known_valid))
@@ -144,13 +143,12 @@ pit_audit.pit_view <- function(x, ...) {
   row_id_issues <- 0L
   if (!is.null(x$row_id)) {
     ids <- data[[x$row_id]][complete]
-    keys <- data[[x$key]][complete]
     if (anyNA(ids)) {
       row_id_issues <- row_id_issues + sum(is.na(ids))
     }
     if (length(ids)) {
       encoded_ids <- canonical_key(ids)
-      encoded_keys <- canonical_key(keys)
+      encoded_keys <- canonical_composite_key(data[complete, , drop = FALSE], x$key)
       pairs <- paste0(
         nchar(encoded_keys, type = "bytes"), ":", encoded_keys,
         nchar(encoded_ids, type = "bytes"), ":", encoded_ids
@@ -232,4 +230,18 @@ print.pit_audit <- function(x, ...) {
     print(x$features, row.names = FALSE, right = FALSE)
   }
   invisible(x)
+}
+
+#' Plot method for pit_audit results
+#' @param x A `pit_audit` object.
+#' @param ... Passed to [graphics::barplot()].
+#' @return Invisibly, the check table.
+#' @export
+plot.pit_audit <- function(x, ...) {
+  checks <- x$checks
+  counts <- checks$violations
+  names(counts) <- checks$check
+  graphics::barplot(counts, las = 2, main = "knownAt audit checks",
+                    ylab = "count", ...)
+  invisible(checks)
 }

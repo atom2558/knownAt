@@ -1,0 +1,30 @@
+---
+title: "Healthcare: backfilled lab results"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Healthcare: backfilled lab results}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+library(knownAt)
+```
+
+A lab sample taken on January 3 whose result is backfilled on January 9
+must not inform a January 6 risk prediction.
+
+```{r}
+labs <- data.frame(
+  patient = 1L,
+  sampled = as.Date(c("2026-01-01", "2026-01-03")),
+  resulted = as.Date(c("2026-01-02", "2026-01-09")),
+  value = c(5, 9)
+)
+spine <- data.frame(patient = 1L, at = as.Date("2026-01-06"))
+view <- pit_view(labs, key = patient, event_time = sampled,
+                 known_time = resulted)
+pit_build(spine, view, at = at,
+          features = list(latest = pit_last(value), n = pit_count()))
+```

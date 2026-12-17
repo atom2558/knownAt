@@ -6,6 +6,7 @@ reference:
     contents:
       - pit_view
       - pit_build
+      - pit_predict_one
   - title: Feature specifications
     contents:
       - pit_sum
@@ -15,6 +16,10 @@ reference:
       - pit_max
       - pit_first
       - pit_last
+      - pit_median
+      - pit_sd
+      - pit_distinct
+      - pit_recency
   - title: tidymodels
     contents:
       - step_pit_features
@@ -22,6 +27,10 @@ reference:
     contents:
       - pit_audit
       - pit_explain
+      - plot.pit_audit
+  - title: Data
+    contents:
+      - late_arriving
   - title: Package
     contents:
       - knownAt-package

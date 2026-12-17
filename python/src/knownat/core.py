@@ -41,36 +41,74 @@ class PitFeature:
     window_seconds: Optional[float] = None
     na_rm: bool = True
     tie_by: Optional[str] = None
+    calendar_months: Optional[int] = None
+
+
+def _feature(op, column, window, na_rm=True, tie_by=None):
+    months = _parse_calendar(window)
+    return PitFeature(op, column,
+                      None if months else _parse_window(window),
+                      na_rm, tie_by, months)
+
+
+def _parse_calendar(window):
+    """'1 calendar month' / '3 calendar months' / '1 calendar year'."""
+    if isinstance(window, str) and "calendar" in window:
+        parts = window.split()
+        n = int(parts[0])
+        unit = parts[-1].rstrip("s")
+        if unit == "month":
+            return n
+        if unit == "year":
+            return 12 * n
+        raise KnownAtError(f"Unsupported calendar window {window!r}")
+    return None
 
 
 def pit_sum(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
-    return PitFeature("sum", column, _parse_window(window), na_rm)
+    return _feature("sum", column, window, na_rm)
 
 
 def pit_mean(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
-    return PitFeature("mean", column, _parse_window(window), na_rm)
+    return _feature("mean", column, window, na_rm)
 
 
 def pit_count(window: Any = None) -> PitFeature:
-    return PitFeature("count", None, _parse_window(window))
+    return _feature("count", None, window)
 
 
 def pit_min(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
-    return PitFeature("min", column, _parse_window(window), na_rm)
+    return _feature("min", column, window, na_rm)
 
 
 def pit_max(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
-    return PitFeature("max", column, _parse_window(window), na_rm)
+    return _feature("max", column, window, na_rm)
+
+
+def pit_median(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
+    return _feature("median", column, window, na_rm)
+
+
+def pit_sd(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
+    return _feature("sd", column, window, na_rm)
+
+
+def pit_distinct(column: str, window: Any = None, na_rm: bool = True) -> PitFeature:
+    return _feature("distinct", column, window, na_rm)
+
+
+def pit_recency(window: Any = None) -> PitFeature:
+    return _feature("recency", None, window)
 
 
 def pit_last(column: str, window: Any = None,
              tie_by: Optional[str] = None) -> PitFeature:
-    return PitFeature("last", column, _parse_window(window), True, tie_by)
+    return _feature("last", column, window, True, tie_by)
 
 
 def pit_first(column: str, window: Any = None,
               tie_by: Optional[str] = None) -> PitFeature:
-    return PitFeature("first", column, _parse_window(window), True, tie_by)
+    return _feature("first", column, window, True, tie_by)
 
 
 @dataclass
@@ -81,6 +119,7 @@ class PitView:
     known_time: str
     row_id: Optional[str] = None
     name: str = "view"
+    revisions: bool = False
 
 
 def _key_list(key: Any) -> list:
@@ -89,7 +128,11 @@ def _key_list(key: Any) -> list:
 
 def pit_view(data: pd.DataFrame, key: Any, event_time: str, known_time: str,
              row_id: Optional[str] = None,
-             name: Optional[str] = None) -> PitView:
+             name: Optional[str] = None,
+             revisions: bool = False) -> PitView:
+    """Declare an event table. With ``revisions=True``, rows sharing a
+    ``row_id`` are versions of one fact; at each prediction time only the
+    latest version known by then contributes."""
     for col in _key_list(key):
         if col not in data.columns:
             raise KnownAtError(f"`key` column {col!r} not found in data")
@@ -98,8 +141,10 @@ def pit_view(data: pd.DataFrame, key: Any, event_time: str, known_time: str,
             raise KnownAtError(f"`{arg}` column {col!r} not found in data")
     if row_id is not None and row_id not in data.columns:
         raise KnownAtError(f"`row_id` column {row_id!r} not found in data")
+    if revisions and row_id is None:
+        raise KnownAtError("revisions=True requires row_id")
     return PitView(data.copy(), key, event_time, known_time, row_id,
-                   name or "view")
+                   name or "view", revisions)
 
 
 class PitResult(pd.DataFrame):
@@ -134,6 +179,10 @@ def _aggregate(values: np.ndarray, op: str, na_rm: bool) -> float:
         return float(clean.min())
     if op == "max":
         return float(clean.max())
+    if op == "median":
+        return float(np.median(clean))
+    if op == "sd":
+        return float(clean.std(ddof=1)) if len(clean) > 1 else np.nan
     raise KnownAtError(f"Unknown aggregation {op!r}")
 
 
@@ -204,16 +253,41 @@ def _pit_build_one(spine: pd.DataFrame, view: PitView, at: str,
         event_ok = event_s[base] <= at_s[i]
         future += int((~event_ok).sum())
         base = base[event_ok]
+        if view.revisions and len(base):
+            row_ids = source[view.row_id].to_numpy()
+            latest: dict = {}
+            for idx in base:
+                rid = row_ids[idx]
+                if rid not in latest or known_s[idx] > known_s[latest[rid]]:
+                    latest[rid] = idx
+                elif known_s[idx] == known_s[latest[rid]]:
+                    raise KnownAtError(
+                        f"Ambiguous revision tie for row_id {rid!r} "
+                        f"at spine row {i}")
+            base = np.asarray(sorted(latest.values()))
 
         for name, feat in features.items():
             sel = base
-            if feat.window_seconds is not None:
+            if feat.calendar_months:
+                lower = (pd.Timestamp(at_s[i], unit="s")
+                         - pd.DateOffset(months=feat.calendar_months))
+                sel = sel[event_s[sel] > lower.timestamp()]
+            elif feat.window_seconds is not None:
                 sel = sel[event_s[sel] > at_s[i] - feat.window_seconds]
             stats[name]["eligible"] += len(sel)
             if len(sel) == 0:
                 stats[name]["empty"] += 1
             if feat.op == "count":
                 out[name].append(len(sel))
+            elif feat.op == "distinct":
+                vals = source[feat.column].to_numpy()[sel]
+                if feat.na_rm:
+                    vals = vals[~pd.isna(vals)]
+                out[name].append(len(set(vals.tolist())))
+            elif feat.op == "recency":
+                out[name].append(
+                    (at_s[i] - event_s[sel].max()) / 86400.0
+                    if len(sel) else np.nan)
             elif feat.op in ("first", "last"):
                 if len(sel) == 0:
                     out[name].append(np.nan)
@@ -313,3 +387,18 @@ def pit_build(spine: pd.DataFrame, view: Any, at: str,
     result.plan = {"views": plans, "at": at, "safety_lag_seconds":
                    _parse_window(safety_lag) if safety_lag else 0.0}
     return result
+
+
+def pit_predict_one(view: Any, key_values: Mapping[str, Any], at: Any,
+                    features: Mapping[str, PitFeature],
+                    safety_lag: Any = 0, strict: bool = True) -> dict:
+    """Online single-row prediction-time features.
+
+    ``key_values`` maps entity key column names to values; ``at`` is the
+    prediction timestamp. Returns a dict of feature values using exactly
+    the same dual-clock eligibility as :func:`pit_build`.
+    """
+    spine = pd.DataFrame([{**key_values, "_at": pd.Timestamp(at)}])
+    out = pit_build(spine, view, at="_at", features=features,
+                    safety_lag=safety_lag, strict=strict)
+    return {name: out[name].iloc[0] for name in features}

@@ -2,7 +2,8 @@
 #'
 #' @param data A data frame or data-frame subclass containing immutable event
 #'   rows.
-#' @param key Bare entity-key column name or one column-name string.
+#' @param key Bare entity-key column name, one column-name string, or
+#'   `c(...)` of names/strings for a composite entity key.
 #' @param event_time Bare `Date` or `POSIXct` column describing when each event
 #'   occurred.
 #' @param known_time Bare `Date` or `POSIXct` column describing when each row
@@ -14,13 +15,13 @@
 #' @return A `pit_view` object.
 #' @export
 pit_view <- function(data, key, event_time, known_time, row_id = NULL,
-                     name = NULL) {
+                     name = NULL, revisions = FALSE) {
   assert_data_frame(data, "data")
   env <- parent.frame()
   data_copy <- as.data.frame(data, stringsAsFactors = FALSE, optional = TRUE)
   assert_column_names(data_copy, "data")
 
-  key_name <- resolve_data_column(substitute(key), data_copy, "key", env)
+  key_name <- resolve_key_columns(substitute(key), data_copy, "key", env)
   event_name <- resolve_data_column(
     substitute(event_time), data_copy, "event_time", env
   )
@@ -42,9 +43,11 @@ pit_view <- function(data, key, event_time, known_time, row_id = NULL,
     )
   }
 
-  assert_vector_column(
-    data_copy[[key_name]], sprintf("`key` column `%s`", key_name), nrow(data_copy)
-  )
+  for (col in key_name) {
+    assert_vector_column(
+      data_copy[[col]], sprintf("`key` column `%s`", col), nrow(data_copy)
+    )
+  }
   assert_vector_column(
     data_copy[[event_name]],
     sprintf("`event_time` column `%s`", event_name),
@@ -65,9 +68,11 @@ pit_view <- function(data, key, event_time, known_time, row_id = NULL,
       class = "knownat_time_error"
     )
   }
-  if (is.null(key_kind(data_copy[[key_name]]))) {
+  if (any(vapply(key_name, function(col) {
+    is.null(key_kind(data_copy[[col]]))
+  }, logical(1)))) {
     knownat_abort(
-      "`key` must be an atomic character, factor, numeric, logical, Date, or POSIXct column."
+      "`key` must be atomic character, factor, numeric, logical, Date, or POSIXct column(s)."
     )
   }
   if (!is.null(row_name)) {
@@ -83,6 +88,9 @@ pit_view <- function(data, key, event_time, known_time, row_id = NULL,
     }
   }
 
+  if (isTRUE(revisions) && is.null(row_name)) {
+    knownat_abort("`revisions = TRUE` requires `row_id`.")
+  }
   if (is.null(name)) {
     proposed <- paste(deparse(substitute(data)), collapse = "")
     name <- if (nzchar(proposed) && nchar(proposed) <= 60L) proposed else "events"
@@ -97,6 +105,7 @@ pit_view <- function(data, key, event_time, known_time, row_id = NULL,
       known_time = known_name,
       row_id = row_name,
       name = name,
+      revisions = isTRUE(revisions),
       time_kind = event_kind
     ),
     class = "pit_view"
@@ -107,7 +116,7 @@ pit_view <- function(data, key, event_time, known_time, row_id = NULL,
 print.pit_view <- function(x, ...) {
   cat(sprintf("<pit_view> %s\n", x$name))
   cat(sprintf("  rows:       %s\n", format(nrow(x$data), big.mark = ",")))
-  cat(sprintf("  key:        %s\n", x$key))
+  cat(sprintf("  key:        %s\n", paste(x$key, collapse = ", ")))
   cat(sprintf("  event time: %s\n", x$event_time))
   cat(sprintf("  known time: %s\n", x$known_time))
   if (!is.null(x$row_id)) {
