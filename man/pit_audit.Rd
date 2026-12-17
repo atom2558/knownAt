@@ -20,6 +20,11 @@ events <- data.frame(
   event_at = as.Date("2026-01-01"),
   known_at = as.Date("2026-01-02")
 )
-pit_audit(pit_view(events, id, event_at, known_at))
+view <- pit_view(events, id, event_at, known_at)
+pit_audit(view)
+spine <- data.frame(id = "A", at = as.Date("2026-01-10"))
+result <- pit_build(spine, view, at = at,
+                    features = list(n = pit_count()))
+pit_audit(result)
 }
 

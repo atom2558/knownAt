@@ -1,5 +1,7 @@
 # knownAt (development version)
 
+* Finance and healthcare vignettes; pit_audit examples
+  (closes #3, #4, #5).
 * Hex logo (closes #10).
 * Python: HTML audit report `audit_report_html()`. Python 0.2.6.
 * Python: `pit_median`, `pit_sd`, `pit_distinct`, `pit_recency`
