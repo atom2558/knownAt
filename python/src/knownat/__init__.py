@@ -21,7 +21,7 @@ from .core import (
     pit_view,
 )
 
-__version__ = "0.2.8"
+__version__ = "0.2.9"
 __all__ = [
     "KnownAtError", "PitFeature", "PitResult", "PitView",
     "pit_build", "pit_count", "pit_first", "pit_last", "pit_max", "pit_recency", "pit_distinct", "pit_sd", "pit_median", "pit_mean",

@@ -342,3 +342,16 @@ def test_polars_backend():
                            known_time="known_time", at="at",
                            features={"total": pit_sum("amount")})
     assert out["total"][0] == 10.0
+
+
+def test_fact_stream_stamps_known_time():
+    from knownat.streaming import FactStream
+    stream = FactStream()
+    stream.add({"id": 1, "event_time": pd.Timestamp("2026-01-01"),
+                "amount": 10.0},
+               known_time=pd.Timestamp("2026-01-02"))
+    stream.add({"id": 1, "event_time": pd.Timestamp("2026-01-05"),
+                "amount": 50.0})
+    frame = stream.to_frame()
+    assert len(stream) == 2
+    assert frame["known_time"].notna().all()
